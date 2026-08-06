@@ -1,0 +1,102 @@
+[
+  {
+    "id": "DOC-001",
+    "title": "NICE Guidelines (NG136): Hypertension in Adults: Diagnosis and Management",
+    "source": "NICE Guidelines",
+    "source_credibility": 0.98,
+    "publication_year": 2023,
+    "category": "Hypertension",
+    "content": "Blood pressure classification for adults: Stage 1 hypertension is defined as clinic blood pressure of 140/90 mmHg to 159/99 mmHg and subsequent ambulatory blood pressure monitoring (ABPM) or home blood pressure monitoring (HBPM) average of 135/85 mmHg to 149/89 mmHg. Stage 2 hypertension is clinic blood pressure of 160/100 mmHg or higher and ABPM/HBPM average of 150/95 mmHg or higher. Severe hypertension is clinic systolic blood pressure of 180 mmHg or higher or clinic diastolic blood pressure of 120 mmHg or higher.",
+    "keywords": ["hypertension", "blood pressure", "stage 1", "stage 2", "severe", "systolic", "diastolic", "abpm", "hbpm"]
+  },
+  {
+    "id": "DOC-002",
+    "title": "NICE Guidelines (NG136): Pharmacological Treatment for Hypertension",
+    "source": "NICE Guidelines",
+    "source_credibility": 0.98,
+    "publication_year": 2023,
+    "category": "Hypertension",
+    "content": "For adults under 55 years of age, or adults with type 2 diabetes of any age, offer an angiotensin-converting enzyme (ACE) inhibitor or an angiotensin II receptor blocker (ARB) as first-line treatment (Step 1). If an ACE inhibitor is not tolerated (e.g., due to dry cough), offer an ARB. Do not combine an ACE inhibitor with an ARB. For adults aged 55 years or over who do not have type 2 diabetes, or adults of Black African or African-Caribbean family history of any age, offer a calcium channel blocker (CCB) as first-line treatment (Step 1).",
+    "keywords": ["treatment", "pharmacological", "ace inhibitor", "arb", "calcium channel blocker", "ccb", "under 55", "over 55", "black african", "caribbean", "diabetes"]
+  },
+  {
+    "id": "DOC-003",
+    "title": "WHO Guidelines on Second-line Pharmacological Management of Hypertension",
+    "source": "World Health Organization",
+    "source_credibility": 1.00,
+    "publication_year": 2021,
+    "category": "Hypertension",
+    "content": "When blood pressure is not controlled with Step 1 monotherapy, step-up treatment (Step 2) should combine first-line agents. Combine an ACE inhibitor or ARB with a Calcium Channel Blocker (CCB) or a thiazide-like diuretic (e.g., indapamide, chlorthalidone). If blood pressure remains uncontrolled (Step 3), a triple combination of ACEi/ARB + CCB + thiazide-like diuretic is recommended. Step 4 (resistant hypertension) involves adding low-dose spironolactone (25 to 50 mg daily) if potassium is less than 4.5 mmol/L, or a beta-blocker if potassium is elevated.",
+    "keywords": ["who", "step 2", "step 3", "step 4", "diuretic", "indapamide", "spironolactone", "resistant", "potassium", "combination therapy"]
+  },
+  {
+    "id": "DOC-004",
+    "title": "WHO Guidelines on the Ingestion & Diagnostic Criteria of Type 2 Diabetes",
+    "source": "World Health Organization",
+    "source_credibility": 1.00,
+    "publication_year": 2022,
+    "category": "Type 2 Diabetes",
+    "content": "Diagnostic criteria for Diabetes Mellitus: Diabetes should be diagnosed if fasting plasma glucose is equal to or greater than 7.0 mmol/L (126 mg/dL), or if 2-hour post-load plasma glucose (oral glucose tolerance test) is equal to or greater than 11.1 mmol/L (200 mg/dL), or if Glycated Hemoglobin (HbA1c) is equal to or greater than 6.5% (48 mmol/mol). A random plasma glucose of 11.1 mmol/L or higher in a symptomatic patient is also diagnostic.",
+    "keywords": ["diabetes", "diagnosis", "fasting glucose", "hba1c", "glucose tolerance", "random glucose", "criteria"]
+  },
+  {
+    "id": "DOC-005",
+    "title": "ADA/EASD Consensus: Pharmacological Management of Type 2 Diabetes",
+    "source": "American Diabetes Association",
+    "source_credibility": 0.95,
+    "publication_year": 2023,
+    "category": "Type 2 Diabetes",
+    "content": "Metformin remains the preferred first-line pharmacological agent for the treatment of type 2 diabetes, provided there are no contraindications. Contraindications include severe renal impairment (eGFR less than 30 mL/min/1.73m2) or conditions predisposing to lactic acidosis. In patients with established cardiovascular disease (ASCVD), heart failure (HF), or chronic kidney disease (CKD), an SGLT2 inhibitor (e.g., empagliflozin, dapagliflozin) or a GLP-1 receptor agonist (e.g., semaglutide, liraglutide) with proven cardiovascular benefit should be added, independent of HbA1c levels.",
+    "keywords": ["metformin", "first line", "contraindication", "egfr", "kidney", "renal", "cardiovascular", "sglt2 inhibitor", "glp-1 agonist", "empagliflozin", "semaglutide"]
+  },
+  {
+    "id": "DOC-006",
+    "title": "ESC Guidelines: Diagnosis and Treatment of Acute and Chronic Heart Failure",
+    "source": "European Society of Cardiology",
+    "source_credibility": 0.95,
+    "publication_year": 2021,
+    "category": "Heart Failure",
+    "content": "Heart failure is classified by Left Ventricular Ejection Fraction (LVEF): Heart Failure with Reduced Ejection Fraction (HFrEF) is LVEF of 40% or less; Heart Failure with Mildly Reduced Ejection Fraction (HFmrEF) is LVEF of 41% to 49%; Heart Failure with Preserved Ejection Fraction (HFpEF) is LVEF of 50% or more. Diagnostic confirmation requires symptoms (e.g., dyspnea, fatigue, ankle swelling) and signs (e.g., elevated JVP, pulmonary crackles) along with objective evidence of cardiac dysfunction (elevated BNP greater than 35 pg/mL or NT-proBNP greater than 125 pg/mL, plus echocardiogram abnormalities).",
+    "keywords": ["heart failure", "lvef", "hfref", "hfmref", "hfpef", "bnp", "nt-probnp", "dyspnea", "edema", "crackles", "echocardiogram"]
+  },
+  {
+    "id": "DOC-007",
+    "title": "ESC Guidelines: Pharmacotherapy for Heart Failure with Reduced Ejection Fraction (HFrEF)",
+    "source": "European Society of Cardiology",
+    "source_credibility": 0.95,
+    "publication_year": 2021,
+    "category": "Heart Failure",
+    "content": "The 'Four Pillars' of guideline-directed medical therapy (GDMT) for HFrEF (LVEF <= 40%) should be initiated to reduce mortality and hospitalizations: 1) An ACE inhibitor, ARB, or preferably an Angiotensin Receptor-Neprilysin Inhibitor (ARNI, e.g., sacubitril/valsartan); 2) A beta-blocker (e.g., carvedilol, metoprolol succinate, bisoprolol) uptitrated to target dose; 3) A Mineralocorticoid Receptor Antagonist (MRA, e.g., spironolactone or eplerenone); and 4) An SGLT2 inhibitor (dapagliflozin or empagliflozin). Loop diuretics (e.g., furosemide) are used to relieve fluid congestion.",
+    "keywords": ["pillars", "gdmt", "arni", "sacubitril", "beta-blocker", "spironolactone", "mra", "sglt2 inhibitor", "dapagliflozin", "furosemide", "congestion"]
+  },
+  {
+    "id": "DOC-008",
+    "title": "Global Initiative for Asthma (GINA) 2023 Executive Summary: Severe Asthma Exacerbations",
+    "source": "Global Initiative for Asthma",
+    "source_credibility": 0.97,
+    "publication_year": 2023,
+    "category": "Asthma",
+    "content": "Management of acute asthma exacerbations: Severe exacerbations are characterized by speech in words (rather than sentences), accessory muscle use, respiratory rate greater than 30 breaths per minute, heart rate greater than 120 beats per minute, Peak Expiratory Flow (PEF) less than 60% of predicted/personal best, or oxygen saturation (SpO2) less than 90% on room air. Immediate therapy includes repeated doses of inhaled short-acting beta2-agonist (SABA, e.g., albuterol 4-10 puffs every 20 minutes for the first hour) plus early administration of systemic corticosteroids (e.g., oral prednisolone 40-50 mg daily for 5-7 days) and controlled oxygen to maintain saturation between 93% and 95%.",
+    "keywords": ["asthma", "exacerbation", "acute", "saba", "albuterol", "prednisolone", "spo2", "corticosteroid", "pef", "severe"]
+  },
+  {
+    "id": "DOC-009",
+    "title": "Journal of Clinical Medicine: Renal Dosing of Metformin and Diabetic Nephropathy",
+    "source": "Journal of Clinical Medicine",
+    "source_credibility": 0.88,
+    "publication_year": 2020,
+    "category": "Type 2 Diabetes",
+    "content": "Metformin renal dosing guidelines: Metformin is cleared renally and accumulates in chronic kidney disease, increasing the risk of lactic acidosis. Contraindicated if estimated Glomerular Filtration Rate (eGFR) is less than 30 mL/min/1.73m2. If eGFR is between 30 and 45 mL/min/1.73m2, the maximum dose should be restricted to 1000 mg daily, and initiation of metformin is not recommended. For patients with eGFR between 45 and 59 mL/min/1.73m2, the maximum dose is 2000 mg daily, with close monitoring of renal function every 3-6 months.",
+    "keywords": ["metformin", "egfr", "kidney", "renal dosing", "lactic acidosis", "renal impairment", "renal function"]
+  },
+  {
+    "id": "DOC-010",
+    "title": "NICE Guidelines (NG136): Target Blood Pressure in Adults",
+    "source": "NICE Guidelines",
+    "source_credibility": 0.98,
+    "publication_year": 2023,
+    "category": "Hypertension",
+    "content": "For adults aged under 80 years with treated hypertension, the target clinic blood pressure is below 140/90 mmHg, and target average HBPM/ABPM blood pressure is below 135/85 mmHg. For adults aged 80 years and over with treated hypertension, the target clinic blood pressure is below 150/90 mmHg, and target average HBPM/ABPM is below 145/85 mmHg. Clinicians should use clinical judgment and evaluate frailty when setting targets for elderly or multi-morbid patients.",
+    "keywords": ["target", "blood pressure", "under 80", "over 80", "clinic bp", "abpm target", "hbpm target"]
+  }
+]

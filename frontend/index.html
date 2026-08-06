@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrustRAG-CDSS | Clinical Decision Support</title>
+    <meta name="description" content="Reliability-Aware Retrieval-Augmented Clinical Decision Support System with Explainable AI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- Ambient Background Blobs -->
+    <div class="ambient-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="app-shell">
+        <!-- ─── Sidebar ─── -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-dna"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>TrustRAG</h1>
+                    <span class="brand-sub">Clinical Decision Support</span>
+                </div>
+            </div>
+
+            <div class="sidebar-scroll">
+                <form id="patient-form" autocomplete="off">
+
+                    <!-- Patient Demographics -->
+                    <div class="form-section">
+                        <div class="section-label"><i class="fa-solid fa-user-doctor"></i> Demographics</div>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="age">Age</label>
+                                <input type="number" id="age" placeholder="65" min="0" max="120">
+                            </div>
+                            <div class="input-group">
+                                <label for="gender">Gender</label>
+                                <select id="gender">
+                                    <option value="">Select</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Symptoms -->
+                    <div class="form-section">
+                        <div class="section-label"><i class="fa-solid fa-stethoscope"></i> Presenting Symptoms</div>
+                        <div class="input-group">
+                            <label for="symptoms">Symptoms <span class="hint">(comma separated)</span></label>
+                            <textarea id="symptoms" rows="2" placeholder="e.g. chest pain, shortness of breath, fatigue"></textarea>
+                        </div>
+                        <div class="input-group">
+                            <label for="history">Medical History <span class="hint">(comma separated)</span></label>
+                            <textarea id="history" rows="2" placeholder="e.g. Type 2 Diabetes, Asthma, MI"></textarea>
+                        </div>
+                        <div class="input-group">
+                            <label for="medications">Current Medications <span class="hint">(comma separated)</span></label>
+                            <textarea id="medications" rows="2" placeholder="e.g. Metformin, Lisinopril"></textarea>
+                        </div>
+                        <div class="input-group">
+                            <label for="allergies">Allergies / Intolerances</label>
+                            <textarea id="allergies" rows="2" placeholder="e.g. Penicillin, NSAIDs"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Vital Signs -->
+                    <div class="form-section">
+                        <div class="section-label"><i class="fa-solid fa-heart-pulse"></i> Vital Signs</div>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="sys_bp">Systolic BP</label>
+                                <div class="input-with-unit">
+                                    <input type="number" id="sys_bp" placeholder="120">
+                                    <span class="unit">mmHg</span>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="dia_bp">Diastolic BP</label>
+                                <div class="input-with-unit">
+                                    <input type="number" id="dia_bp" placeholder="80">
+                                    <span class="unit">mmHg</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="hr">Heart Rate</label>
+                                <div class="input-with-unit">
+                                    <input type="number" id="hr" placeholder="72">
+                                    <span class="unit">bpm</span>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="rr">Resp. Rate</label>
+                                <div class="input-with-unit">
+                                    <input type="number" id="rr" placeholder="16">
+                                    <span class="unit">/min</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="spo2">SpO₂</label>
+                                <div class="input-with-unit">
+                                    <input type="number" id="spo2" placeholder="98">
+                                    <span class="unit">%</span>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="lvef">LVEF</label>
+                                <div class="input-with-unit">
+                                    <input type="number" id="lvef" placeholder="55">
+                                    <span class="unit">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Labs -->
+                    <div class="form-section">
+                        <div class="section-label"><i class="fa-solid fa-flask-vial"></i> Laboratory Results</div>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="fbg">Fasting Glucose</label>
+                                <div class="input-with-unit">
+                                    <input type="number" id="fbg" placeholder="100">
+                                    <span class="unit">mg/dL</span>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="hba1c">HbA1c</label>
+                                <div class="input-with-unit">
+                                    <input type="number" step="0.1" id="hba1c" placeholder="5.7">
+                                    <span class="unit">%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="egfr">eGFR</label>
+                                <div class="input-with-unit">
+                                    <input type="number" id="egfr" placeholder="90">
+                                    <span class="unit">mL/min</span>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="ntprobnp">NT-proBNP</label>
+                                <div class="input-with-unit">
+                                    <input type="number" id="ntprobnp" placeholder="125">
+                                    <span class="unit">pg/mL</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit -->
+                    <button type="submit" class="btn-analyze" id="analyze-btn">
+                        <span class="btn-content">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Analyze Patient</span>
+                        </span>
+                        <span class="btn-loader hidden">
+                            <i class="fa-solid fa-circle-notch fa-spin"></i>
+                            <span>Processing...</span>
+                        </span>
+                    </button>
+
+                    <!-- Quick Presets -->
+                    <div class="presets">
+                        <span class="preset-label">Quick Presets:</span>
+                        <div class="preset-chips">
+                            <button type="button" class="chip" onclick="loadPreset('hypertension')">
+                                <i class="fa-solid fa-droplet"></i> Hypertension
+                            </button>
+                            <button type="button" class="chip" onclick="loadPreset('hf')">
+                                <i class="fa-solid fa-heart-crack"></i> Heart Failure
+                            </button>
+                            <button type="button" class="chip" onclick="loadPreset('diabetes')">
+                                <i class="fa-solid fa-syringe"></i> Diabetes
+                            </button>
+                            <button type="button" class="chip" onclick="loadPreset('asthma')">
+                                <i class="fa-solid fa-lungs"></i> Asthma
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="sidebar-footer">
+                <div class="mode-badge" id="mode-badge">
+                    <div class="mode-dot offline"></div>
+                    <span>Offline Mode</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ─── Main Content ─── -->
+        <main class="main-area">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <button class="topbar-toggle" id="sidebar-toggle" aria-label="Toggle sidebar">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="topbar-title">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Reliability-Aware Clinical Decision Support</span>
+                </div>
+                <div class="topbar-right">
+                    <div class="topbar-status">
+                        <div class="pulse-dot"></div>
+                        <span id="system-status">System Ready</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Scrollable content area -->
+            <div class="main-scroll">
+
+                <!-- ── Empty/Welcome State ── -->
+                <div id="empty-state" class="welcome-state">
+                    <div class="welcome-card">
+                        <div class="welcome-hero-image">
+                            <img src="/static/medical_ai_illustration.png" alt="Clinical AI illustration" class="hero-asset">
+                        </div>
+                        <h2>Welcome to TrustRAG-CDSS</h2>
+                        <p>Enter patient demographics, vitals, and lab results in the sidebar, then click <strong>Analyze Patient</strong> to generate an evidence-backed clinical decision report.</p>
+                        <div class="welcome-features">
+                            <div class="wf-item">
+                                <i class="fa-solid fa-magnifying-glass-chart"></i>
+                                <div><strong>Hybrid Retrieval</strong><br><span>BM25 + FAISS semantic search</span></div>
+                            </div>
+                            <div class="wf-item">
+                                <i class="fa-solid fa-ranking-star"></i>
+                                <div><strong>Reliability Ranking</strong><br><span>Source credibility & recency</span></div>
+                            </div>
+                            <div class="wf-item">
+                                <i class="fa-solid fa-shield-virus"></i>
+                                <div><strong>Hallucination Guard</strong><br><span>Claim-level verification</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Loading Pipeline Animation ── -->
+                <div id="loading-pipeline" class="hidden">
+                    <div class="pipeline-card">
+                        <h3><i class="fa-solid fa-gears"></i> Running TrustRAG Pipeline</h3>
+                        <div class="pipeline-track">
+                            <div class="pipe-step" id="step-retrieve">
+                                <div class="pipe-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+                                <span>Retrieving Evidence</span>
+                            </div>
+                            <div class="pipe-connector"><div class="pipe-connector-fill"></div></div>
+                            <div class="pipe-step" id="step-rank">
+                                <div class="pipe-icon"><i class="fa-solid fa-arrow-down-wide-short"></i></div>
+                                <span>Reliability Ranking</span>
+                            </div>
+                            <div class="pipe-connector"><div class="pipe-connector-fill"></div></div>
+                            <div class="pipe-step" id="step-generate">
+                                <div class="pipe-icon"><i class="fa-solid fa-brain"></i></div>
+                                <span>Generating Report</span>
+                            </div>
+                            <div class="pipe-connector"><div class="pipe-connector-fill"></div></div>
+                            <div class="pipe-step" id="step-verify">
+                                <div class="pipe-icon"><i class="fa-solid fa-user-shield"></i></div>
+                                <span>Verifying Claims</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Results Dashboard ── -->
+                <div id="dashboard-content" class="hidden">
+
+                    <!-- KPI Row -->
+                    <div class="kpi-row">
+                        <div class="kpi-card">
+                            <div class="kpi-icon confidence"><i class="fa-solid fa-gauge-high"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-value" id="kpi-confidence">0%</span>
+                                <span class="kpi-label">Confidence</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon grounding"><i class="fa-solid fa-link"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-value" id="kpi-grounding">0%</span>
+                                <span class="kpi-label">Grounding Rate</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon evidence-count"><i class="fa-solid fa-book-medical"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-value" id="kpi-evidence">0</span>
+                                <span class="kpi-label">Evidence Sources</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon hallucination" id="kpi-hallu-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-value" id="kpi-hallucinations">0</span>
+                                <span class="kpi-label">Unsupported Claims</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Grid -->
+                    <div class="results-grid">
+                        
+                        <!-- Left Column -->
+                        <div class="left-col">
+                            <!-- Left: Clinical Report -->
+                            <div class="glass-card report-card">
+                            <div class="card-header">
+                                <div class="card-title">
+                                    <i class="fa-solid fa-file-waveform"></i>
+                                    <h3>Clinical Decision Report</h3>
+                                </div>
+                                <div class="card-tabs">
+                                    <button class="ctab active" data-target="report-view">
+                                        <i class="fa-solid fa-file-lines"></i> Report
+                                    </button>
+                                    <button class="ctab" data-target="raw-view">
+                                        <i class="fa-solid fa-code"></i> Source
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div id="report-view" class="tab-pane active report-markdown"></div>
+                                <div id="raw-view" class="tab-pane hidden">
+                                    <pre class="raw-block" id="raw-report-text"></pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Left: Evidence Chart -->
+                        <div class="glass-card chart-card">
+                            <div class="card-header">
+                                <div class="card-title">
+                                    <i class="fa-solid fa-chart-column"></i>
+                                    <h3>Evidence Reliability Matrix</h3>
+                                </div>
+                            </div>
+                            <div class="card-body chart-container">
+                                <canvas id="reliability-chart"></canvas>
+                            </div>
+                        </div>
+                    </div> <!-- /left-col -->
+
+                    <!-- Right Column -->
+                    <div class="right-col">
+
+                            <!-- Evidence Panel -->
+                            <div class="glass-card evidence-card">
+                                <div class="card-header">
+                                    <div class="card-title">
+                                        <i class="fa-solid fa-scroll"></i>
+                                        <h3>Retrieved Evidence</h3>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div id="evidence-list" class="evidence-stack"></div>
+                                </div>
+                            </div>
+
+                            <!-- Hallucination / Claims Panel -->
+                            <div class="glass-card claims-card">
+                                <div class="card-header">
+                                    <div class="card-title">
+                                        <i class="fa-solid fa-clipboard-check"></i>
+                                        <h3>Claim Verification</h3>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div id="claims-list" class="claims-stack"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Clinical Chat Interface -->
+                    <div class="chat-section glass-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="fa-solid fa-comments"></i>
+                                <h3>Interactive Clinical Chat</h3>
+                            </div>
+                        </div>
+                        <div class="card-body chat-wrapper">
+                            <div id="chat-history" class="chat-history">
+                                <div class="chat-message assistant">
+                                    <div class="msg-icon"><i class="fa-solid fa-robot"></i></div>
+                                    <div class="msg-bubble">I have generated the clinical report based on the patient's data and retrieved guidelines. Do you have any follow-up questions?</div>
+                                </div>
+                            </div>
+                            <div class="chat-input-area">
+                                <input type="text" id="chat-input" placeholder="Ask a follow-up question..." autocomplete="off">
+                                <button id="chat-send-btn" class="btn-analyze chat-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div><!-- /main-scroll -->
+        </main>
+    </div><!-- /app-shell -->
+
+    <!-- Evidence Detail Modal -->
+    <div id="evidence-modal" class="modal-overlay">
+        <div class="modal-dialog">
+            <button class="modal-close" id="modal-close-btn">&times;</button>
+            <div class="modal-header-section">
+                <h2 id="modal-title">Evidence Source</h2>
+                <div class="modal-badges">
+                    <span class="mbadge source" id="modal-source">WHO</span>
+                    <span class="mbadge year" id="modal-year">2023</span>
+                    <span class="mbadge score" id="modal-score">0.95</span>
+                </div>
+            </div>
+            <div class="modal-excerpt">
+                <p id="modal-text"></p>
+            </div>
+            <div class="modal-breakdown-section">
+                <h4>Reliability Breakdown</h4>
+                <div class="breakdown-bars">
+                    <div class="bar-row"><label>Similarity</label><div class="bar-track"><div class="bar-fill sim" id="bar-sim" style="width:0%"></div></div><span class="bar-val" id="val-sim">0%</span></div>
+                    <div class="bar-row"><label>Credibility</label><div class="bar-track"><div class="bar-fill cred" id="bar-cred" style="width:0%"></div></div><span class="bar-val" id="val-cred">0%</span></div>
+                    <div class="bar-row"><label>Recency</label><div class="bar-track"><div class="bar-fill rec" id="bar-rec" style="width:0%"></div></div><span class="bar-val" id="val-rec">0%</span></div>
+                    <div class="bar-row"><label>Relevance</label><div class="bar-track"><div class="bar-fill rel" id="bar-rel" style="width:0%"></div></div><span class="bar-val" id="val-rel">0%</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>
