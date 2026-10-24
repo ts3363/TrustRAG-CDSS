@@ -1,0 +1,19 @@
+services:
+  trustrag-cdss:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: trustrag-cdss:latest
+    container_name: trustrag-cdss
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/evidence"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
