@@ -1,0 +1,13 @@
+# Stage 2: Freeze TriC-MedNet and train VoI + Re-Retrieval Bandit policy heads
+stage: "stage2_voi"
+epochs: 15
+batch_size: 32
+lr: 1.0e-3
+weight_decay: 1.0e-4
+grad_clip: 1.0
+bandit_cost_widen: 0.03
+bandit_cost_rerank: 0.01
+bandit_cost_reformulate: 0.02
+mondrian_alpha: 0.15
+seed: 42
+checkpoint_path: "tricmednet/checkpoints/stage2_policy.pt"

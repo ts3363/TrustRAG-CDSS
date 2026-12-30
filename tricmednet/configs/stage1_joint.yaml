@@ -1,0 +1,36 @@
+# Stage 1: Joint min-max training with adversarial corruptor and full loss suite
+stage: "stage1_joint"
+epochs: 30
+batch_size: 32
+lr_new: 1.0e-3
+lr_adapter: 1.0e-4
+lr_corruptor: 5.0e-4
+weight_decay: 1.0e-4
+grad_clip: 1.0
+ema_decay: 0.995
+amp: true
+seed: 42
+
+curriculum:
+  warmup_epochs: 3         # Clean data warmup before ramping corruption
+  mild_epochs: 5
+  beta_start: 0.05
+  beta_max: 0.35
+  entropy_bonus: 0.05
+  budget_penalty: 2.0
+
+loss_weights:
+  lambda_1_branch: 0.5
+  lambda_2_cal: 0.5
+  lambda_3_int: 0.3
+  lambda_4_rel: 0.4
+  lambda_5_attr: 0.3
+  lambda_6_inv: 0.2
+  lambda_7_defer: 0.2
+  lambda_8_nli: 0.5
+  kl_anneal_epochs: 10
+  int_margin: 0.10
+  defer_coverage_target: 0.85
+  defer_coverage_penalty: 2.0
+
+checkpoint_path: "tricmednet/checkpoints/stage1_tricmednet.pt"

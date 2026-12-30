@@ -56,12 +56,17 @@ class PurePythonTFIDF:
         return vector
 
     def _build_doc_vectors(self):
+        if not self.corpus:
+            self.doc_vectors = np.zeros((0, len(self.vocab)), dtype=np.float32)
+            return
         for doc in self.corpus:
             tokens = self._tokenize(doc)
             self.doc_vectors.append(self._vectorize(tokens))
         self.doc_vectors = np.array(self.doc_vectors)
 
     def get_similarities(self, query):
+        if len(self.corpus) == 0:
+            return np.zeros(0)
         query_tokens = self._tokenize(query)
         query_vec = self._vectorize(query_tokens)
         if np.linalg.norm(query_vec) == 0:
@@ -115,7 +120,7 @@ class HybridRetriever:
 
     def _build_custom_bm25(self, tokenized_corpus):
         self.corpus_size = len(tokenized_corpus)
-        self.avgdl = sum(len(x) for x in tokenized_corpus) / self.corpus_size
+        self.avgdl = (sum(len(x) for x in tokenized_corpus) / self.corpus_size) if self.corpus_size > 0 else 1.0
         self.doc_freqs = []
         self.idf = {}
         self.doc_len = []
@@ -139,6 +144,7 @@ class HybridRetriever:
 
     def get_custom_bm25_scores(self, query_tokens, k1=1.5, b=0.75):
         scores = np.zeros(self.corpus_size)
+        avgdl = self.avgdl if self.avgdl > 0 else 1.0
         for index in range(self.corpus_size):
             doc_len = self.doc_len[index]
             frequencies = self.doc_freqs[index]
@@ -146,28 +152,36 @@ class HybridRetriever:
                 if token in frequencies:
                     freq = frequencies[token]
                     idf = self.idf.get(token, 0.0)
-                    scores[index] += idf * (freq * (k1 + 1)) / (freq + k1 * (1 - b + b * (doc_len / self.avgdl)))
+                    scores[index] += idf * (freq * (k1 + 1)) / (freq + k1 * (1 - b + b * (doc_len / avgdl)))
         return scores
 
     def init_dense(self):
         corpus_texts = [doc['content'] for doc in self.documents]
-        if self.dense_available:
+        if self.dense_available and corpus_texts:
             try:
                 print("Initializing FAISS dense retrieval...")
-                # We use all-MiniLM-L6-v2 which is fast, lightweight (80MB), and runs well on CPU
-                self.model = SentenceTransformer('all-MiniLM-L6-v2')
-                embeddings = self.model.encode(corpus_texts, show_progress_bar=False)
+                # Prefer cached local model first to avoid slow/failing network calls on offline startup
+                try:
+                    self.model = SentenceTransformer('all-MiniLM-L6-v2', local_files_only=True)
+                except Exception:
+                    self.model = SentenceTransformer('all-MiniLM-L6-v2')
+                embeddings = self.model.encode(
+                    corpus_texts, show_progress_bar=False, normalize_embeddings=True
+                )
+                embeddings = np.asarray(embeddings, dtype='float32')
                 dimension = embeddings.shape[1]
                 
-                # Build FAISS index
-                self.index = faiss.IndexFlatL2(dimension)
-                self.index.add(np.array(embeddings).astype('float32'))
+                # Build cosine-similarity FAISS index (inner product on unit-normalized vectors)
+                self.index = faiss.IndexFlatIP(dimension)
+                self.index.add(embeddings)
             except Exception as e:
                 print(f"Error initializing FAISS: {e}. Falling back to TF-IDF.")
                 self.dense_available = False
                 self.tfidf = PurePythonTFIDF(corpus_texts)
         else:
-            print("FAISS/SentenceTransformer not available. Using pure Python TF-IDF fallback.")
+            if not self.dense_available:
+                print("FAISS/SentenceTransformer not available. Using pure Python TF-IDF fallback.")
+            self.dense_available = False
             self.tfidf = PurePythonTFIDF(corpus_texts)
 
     def retrieve(self, query, top_k=5, alpha=0.5):
@@ -175,6 +189,9 @@ class HybridRetriever:
         Perform hybrid retrieval combining lexical (BM25) and dense (FAISS/TF-IDF) search.
         Score = alpha * DenseScore + (1 - alpha) * LexicalScore
         """
+        if not self.documents:
+            return []
+
         # 1. Lexical Search (BM25)
         query_tokens = self.tokenize(query)
         if self.has_rank_bm25:
@@ -192,15 +209,16 @@ class HybridRetriever:
 
         # 2. Dense Semantic Search
         if self.dense_available:
-            query_emb = self.model.encode([query], show_progress_bar=False).astype('float32')
-            # L2 distance (lower is better, so we convert it to similarity)
-            distances, indices = self.index.search(query_emb, len(self.documents))
+            query_emb = self.model.encode(
+                [query], show_progress_bar=False, normalize_embeddings=True
+            ).astype('float32')
+            similarities, indices = self.index.search(query_emb, len(self.documents))
             
-            # Reconstruct scores list to align with index order
+            # Reconstruct cosine similarity scores aligned with document index order
             dense_scores = np.zeros(len(self.documents))
-            for idx, dist in zip(indices[0], distances[0]):
-                # L2 distance can be mapped to similarity: e.g. 1 / (1 + dist)
-                dense_scores[idx] = 1.0 / (1.0 + dist)
+            for idx, sim in zip(indices[0], similarities[0]):
+                if idx >= 0:
+                    dense_scores[idx] = float(sim)
         else:
             dense_scores = self.tfidf.get_similarities(query)
 

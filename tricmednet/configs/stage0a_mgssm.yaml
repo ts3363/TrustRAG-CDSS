@@ -1,0 +1,11 @@
+# Stage 0a: Pretrain MG-SSM with masked-value reconstruction
+stage: "stage0a_mgssm"
+epochs: 25
+batch_size: 32
+lr: 1.0e-3
+weight_decay: 1.0e-4
+grad_clip: 1.0
+mask_ratio: 0.25
+amp: true
+seed: 42
+checkpoint_path: "tricmednet/checkpoints/stage0a_mgssm.pt"

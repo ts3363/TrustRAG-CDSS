@@ -18,7 +18,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /* ── Global State ── */
     let currentEvidence = [];
+    let currentPatientData = null;
+    let chatHistory = [];
     let reliabilityChartInstance = null;
+    let branchChartInstance = null;
+    let attributionChartInstance = null;
+
+    const visitsContainer = document.getElementById('visits-container');
+    const addVisitBtn = document.getElementById('add-visit-btn');
+    if (addVisitBtn) {
+        addVisitBtn.addEventListener('click', () => addVisitRow());
+    }
 
     /* ── Sidebar Toggle ── */
     sidebarToggle.addEventListener('click', () => {
@@ -41,10 +51,36 @@ document.addEventListener('DOMContentLoaded', () => {
     modalOverlay.addEventListener('click', (e) => {
         if (e.target === modalOverlay) modalOverlay.classList.remove('open');
     });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modalOverlay.classList.contains('open')) {
+            modalOverlay.classList.remove('open');
+        }
+    });
+
+    /* ── Non-blocking Error Banner ── */
+    function showErrorBanner(message) {
+        let banner = document.getElementById('error-banner');
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'error-banner';
+            banner.setAttribute('role', 'alert');
+            banner.style.cssText = 'margin: 0 0 16px 0; padding: 12px 16px; border-radius: 10px; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.45); color: #fecaca; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 0.9rem;';
+            const scrollArea = document.querySelector('.main-scroll');
+            if (scrollArea) scrollArea.prepend(banner);
+        }
+        banner.innerHTML = `<span><i class="fa-solid fa-circle-exclamation"></i> <strong>Analysis Failed:</strong> ${escapeHtml(message)}</span><button type="button" style="background:none;border:none;color:inherit;cursor:pointer;font-size:1.1rem;" aria-label="Dismiss">&times;</button>`;
+        banner.querySelector('button').addEventListener('click', () => banner.remove());
+    }
+
+    function clearErrorBanner() {
+        const banner = document.getElementById('error-banner');
+        if (banner) banner.remove();
+    }
 
     /* ── Form Submit ── */
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearErrorBanner();
 
         const payload = buildPayload();
 
@@ -59,10 +95,15 @@ document.addEventListener('DOMContentLoaded', () => {
         loadingPipeline.classList.remove('hidden');
         resetPipeline();
 
-        try {
-            // Kick off step animation
-            activateStep('retrieve');
+        // Progress pipeline animation concurrently while request is in flight
+        activateStep('retrieve');
+        const timers = [
+            setTimeout(() => { completeStep('retrieve'); activateStep('rank'); }, 350),
+            setTimeout(() => { completeStep('rank'); activateStep('generate'); }, 800),
+            setTimeout(() => { completeStep('generate'); activateStep('verify'); }, 1400),
+        ];
 
+        try {
             const response = await fetch('/api/diagnose', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -73,14 +114,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw new Error(data.detail || 'Server error');
 
             currentEvidence = data.evidence || [];
+            currentPatientData = payload;
+            chatHistory = [];
+            resetChatHistoryUI();
 
-            // Animate remaining steps sequentially
-            await delay(400);  completeStep('retrieve'); activateStep('rank');
-            await delay(500);  completeStep('rank');     activateStep('generate');
-            await delay(600);  completeStep('generate'); activateStep('verify');
-            await delay(500);  completeStep('verify');
-
-            await delay(350);
+            timers.forEach(clearTimeout);
+            pipeSteps.forEach(step => completeStep(step));
+            await delay(150);
 
             // Render results
             loadingPipeline.classList.add('hidden');
@@ -88,9 +128,10 @@ document.addEventListener('DOMContentLoaded', () => {
             renderResults(data);
 
         } catch (err) {
-            alert('Analysis Failed: ' + err.message);
+            timers.forEach(clearTimeout);
             loadingPipeline.classList.add('hidden');
             emptyState.classList.remove('hidden');
+            showErrorBanner(err.message || 'Unable to reach clinical API.');
         } finally {
             analyzeBtn.querySelector('.btn-content').classList.remove('hidden');
             analyzeBtn.querySelector('.btn-loader').classList.add('hidden');
@@ -101,7 +142,8 @@ document.addEventListener('DOMContentLoaded', () => {
     /* ═══════════════════════ Helpers ═══════════════════════ */
 
     function buildPayload() {
-        return {
+        const visits = collectVisits();
+        const payload = {
             age:      intVal('age'),
             gender:   document.getElementById('gender').value || null,
             symptoms: csvVal('symptoms'),
@@ -114,15 +156,65 @@ document.addEventListener('DOMContentLoaded', () => {
                 heart_rate:   intVal('hr'),
                 resp_rate:    intVal('rr'),
                 spo2:         intVal('spo2'),
-                lvef:         intVal('lvef')
+                lvef:         intVal('lvef'),
+                map:          floatVal('map_bp')
             },
             labs: {
                 fasting_glucose: floatVal('fbg'),
                 hba1c:           floatVal('hba1c'),
                 egfr:            floatVal('egfr'),
-                nt_probnp:       floatVal('ntprobnp')
+                nt_probnp:       floatVal('ntprobnp'),
+                creatinine:      floatVal('creatinine'),
+                potassium:       floatVal('potassium'),
+                lactate:         floatVal('lactate')
             }
         };
+        if (visits.length > 0) {
+            payload.visits = visits;
+        }
+        return payload;
+    }
+
+    function addVisitRow(v = {}) {
+        if (!visitsContainer) return;
+        const safeNum = (val) => (val !== undefined && val !== null && val !== '' && Number.isFinite(Number(val))) ? String(Number(val)) : '';
+        const row = document.createElement('div');
+        row.className = 'visit-row';
+        row.innerHTML = `
+            <input type="number" class="v-hour" placeholder="Hr" min="0" max="47" value="${safeNum(v.hour)}">
+            <input type="number" step="0.1" class="v-map" placeholder="MAP" value="${safeNum(v.map)}">
+            <input type="number" step="0.1" class="v-hr" placeholder="HR" value="${safeNum(v.hr)}">
+            <input type="number" step="0.1" class="v-lac" placeholder="Lac" value="${safeNum(v.lactate)}">
+            <input type="number" step="0.1" class="v-cr" placeholder="Cr" value="${safeNum(v.creatinine)}">
+            <input type="number" step="0.1" class="v-k" placeholder="K+" value="${safeNum(v.potassium)}">
+            <button type="button" class="v-del" title="Remove">&times;</button>
+        `;
+        row.querySelector('.v-del').addEventListener('click', () => row.remove());
+        visitsContainer.appendChild(row);
+    }
+    window.__addVisitRow = addVisitRow;
+    window.__clearVisits = () => { if (visitsContainer) visitsContainer.innerHTML = ''; };
+
+    function collectVisits() {
+        if (!visitsContainer) return [];
+        const rows = [];
+        visitsContainer.querySelectorAll('.visit-row').forEach(r => {
+            const num = cls => {
+                const val = parseFloat(r.querySelector('.' + cls).value);
+                return isNaN(val) ? null : val;
+            };
+            const hrVal = num('v-hour');
+            if (hrVal === null) return;
+            const entry = { hour: Math.max(0, Math.min(47, Math.round(hrVal))) };
+            const map = num('v-map'), hr = num('v-hr'), lac = num('v-lac'), cr = num('v-cr'), k = num('v-k');
+            if (map !== null) entry.map = map;
+            if (hr !== null) entry.hr = hr;
+            if (lac !== null) entry.lactate = lac;
+            if (cr !== null) entry.creatinine = cr;
+            if (k !== null) entry.potassium = k;
+            rows.push(entry);
+        });
+        return rows;
     }
 
     function intVal(id)   { const v = parseInt(document.getElementById(id).value); return isNaN(v) ? null : v; }
@@ -191,13 +283,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // ─ Report ─
-        let reportHTML = data.report;
+        let reportHTML = data.report || '';
         // Convert [DOC-XXX] to interactive badges
         reportHTML = reportHTML.replace(/\[(DOC-\d+)\]/g, (_, docId) => {
             return `<a href="#" class="citation-link" data-doc="${docId}">${docId}</a>`;
         });
-        document.getElementById('report-view').innerHTML = marked.parse(reportHTML);
-        document.getElementById('raw-report-text').textContent = data.report;
+        document.getElementById('report-view').innerHTML = renderSafeMarkdown(reportHTML);
+        document.getElementById('raw-report-text').textContent = data.report || '';
 
         // Attach citation clicks
         document.querySelectorAll('.citation-link').forEach(link => {
@@ -210,18 +302,18 @@ document.addEventListener('DOMContentLoaded', () => {
         // ─ Evidence List ─
         const evContainer = document.getElementById('evidence-list');
         evContainer.innerHTML = '';
-        data.evidence.forEach(doc => {
+        (data.evidence || []).forEach(doc => {
             const div = document.createElement('div');
             div.className = 'ev-item';
             div.innerHTML = `
                 <div class="ev-top">
-                    <span class="ev-id">${doc.id}</span>
-                    <span class="ev-score">${(doc.reliability_score * 100).toFixed(0)}%</span>
+                    <span class="ev-id">${escapeHtml(doc.id)}</span>
+                    <span class="ev-score">${((doc.reliability_score || 0) * 100).toFixed(0)}%</span>
                 </div>
-                <div class="ev-title">${doc.title}</div>
+                <div class="ev-title">${escapeHtml(doc.title)}</div>
                 <div class="ev-meta">
-                    <span class="ev-tag">${doc.source}</span>
-                    <span class="ev-tag">${doc.publication_year}</span>
+                    <span class="ev-tag">${escapeHtml(doc.source)}</span>
+                    <span class="ev-tag">${escapeHtml(doc.publication_year)}</span>
                 </div>
             `;
             div.addEventListener('click', () => openModal(doc.id));
@@ -231,7 +323,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // ─ Claims ─
         const clContainer = document.getElementById('claims-list');
         clContainer.innerHTML = '';
-        data.verification.claims.forEach(claim => {
+        ((data.verification && data.verification.claims) || []).forEach(claim => {
             let cls = 'grounded';
             let icon = 'fa-circle-check';
             if (claim.status === 'Partially Grounded') { cls = 'partial'; icon = 'fa-triangle-exclamation'; }
@@ -249,7 +341,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${sourceHtml}
                 <div class="claim-verdict">
                     <i class="fa-solid ${icon}"></i>
-                    ${claim.status}
+                    ${escapeHtml(claim.status)}
                 </div>
             `;
             clContainer.appendChild(div);
@@ -257,6 +349,122 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // ─ Render Chart ─
         renderChart(data.evidence);
+
+        // ─ Render TriC-MedNet Neural Panel ─
+        if (data.tricmednet) {
+            renderTriCMedNet(data.tricmednet);
+        }
+    }
+
+    function renderTriCMedNet(tm) {
+        const panel = document.getElementById('tricmednet-panel');
+        if (!panel) return;
+        panel.classList.remove('hidden');
+
+        document.getElementById('tric-risk').textContent = (tm.mortality_risk * 100).toFixed(1) + '%';
+        document.getElementById('tric-uncertainty').textContent = tm.epistemic_uncertainty.toFixed(3);
+        document.getElementById('tric-threshold').textContent = tm.conformal_threshold.toFixed(3);
+        document.getElementById('tric-kappa').textContent = tm.conflict_score.toFixed(3);
+        document.getElementById('tric-missingness').textContent = (tm.missingness_rate * 100).toFixed(1) + '%';
+
+        const actionInfo = tm.policy_action || { action: 'predict', detail: 'confident_evidence_grounded' };
+        const badge = document.getElementById('tric-action-badge');
+        const actName = String(actionInfo.action || 'predict').toLowerCase();
+        badge.className = 'action-badge ' + actName;
+        badge.textContent = actName.replace('_', ' ').toUpperCase();
+        document.getElementById('tric-action-detail').textContent = actionInfo.detail || '--';
+
+        // Branch reliability chart
+        const bCanvas = document.getElementById('branch-reliability-chart');
+        if (bCanvas) {
+            if (branchChartInstance) branchChartInstance.destroy();
+            const rel = tm.branch_reliability || {};
+            branchChartInstance = new Chart(bCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['Temporal (MG-SSM)', 'Evidence (PCER)', 'Completeness'],
+                    datasets: [{
+                        label: 'Branch Reliability (rho)',
+                        data: [
+                            Math.round((rel.temporal || 0) * 100),
+                            Math.round((rel.evidence || 0) * 100),
+                            Math.round((rel.completeness || 0) * 100)
+                        ],
+                        backgroundColor: ['rgba(37, 99, 235, 0.75)', 'rgba(16, 185, 129, 0.75)', 'rgba(99, 102, 241, 0.75)'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { min: 0, max: 100 } }
+                }
+            });
+        }
+
+        // Doubt attribution chart
+        const aCanvas = document.getElementById('doubt-attribution-chart');
+        if (aCanvas) {
+            if (attributionChartInstance) attributionChartInstance.destroy();
+            const sh = tm.attribution_shares || {};
+            attributionChartInstance = new Chart(aCanvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Missing', 'Stale', 'Conflict', 'Retrieval', 'Inherent'],
+                    datasets: [{
+                        data: [
+                            Math.round((sh.missing || 0) * 100),
+                            Math.round((sh.stale || 0) * 100),
+                            Math.round((sh.conflict || 0) * 100),
+                            Math.round((sh.retrieval || 0) * 100),
+                            Math.round((sh.inherent || 0) * 100)
+                        ],
+                        backgroundColor: ['#f59e0b', '#06b6d4', '#ef4444', '#6366f1', '#64748b']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } } }
+                }
+            });
+        }
+
+        // VoI recommended next tests
+        const voiList = document.getElementById('voi-tests-list');
+        if (voiList) {
+            voiList.innerHTML = '';
+            const tests = tm.voi_top_tests || [];
+            if (tests.length === 0) {
+                voiList.innerHTML = '<div class="safety-item pass">All critical ICU features recently observed.</div>';
+            } else {
+                tests.forEach((t, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'voi-item';
+                    div.innerHTML = `<span class="voi-rank">#${idx + 1} ${escapeHtml(t.feature)}</span><span class="voi-gain">&Delta;u: ${t.predicted_delta_u.toFixed(4)}</span>`;
+                    voiList.appendChild(div);
+                });
+            }
+        }
+
+        // Pharmacovigilance safety alerts
+        const safetyList = document.getElementById('safety-alerts-list');
+        if (safetyList) {
+            safetyList.innerHTML = '';
+            const audit = tm.safety_audit || { safe: true, alerts: [] };
+            if (audit.safe || !audit.alerts || audit.alerts.length === 0) {
+                safetyList.innerHTML = '<div class="safety-item pass"><i class="fa-solid fa-shield-check"></i> PASS: No DDI, allergy, or renal/electrolyte contraindications detected.</div>';
+            } else {
+                audit.alerts.forEach(al => {
+                    const sev = String(al.severity || 'Moderate').toLowerCase();
+                    const div = document.createElement('div');
+                    div.className = 'safety-item ' + sev;
+                    div.innerHTML = `<strong>[${escapeHtml(al.severity)}] ${escapeHtml(al.drugs)}</strong><div>${escapeHtml(al.message)}</div>`;
+                    safetyList.appendChild(div);
+                });
+            }
+        }
     }
 
     /* ── Animated counter ── */
@@ -276,10 +484,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const doc = currentEvidence.find(d => d.id === docId);
         if (!doc) return;
 
+        document.getElementById('modal-title').textContent = doc.title || doc.id;
+        document.getElementById('modal-source').textContent = doc.source || 'Guideline';
+        document.getElementById('modal-year').textContent = doc.publication_year || '';
+        document.getElementById('modal-score').textContent = (doc.reliability_score * 100).toFixed(0) + '%';
         document.getElementById('modal-text').textContent = doc.content;
 
-        animateBar('bar-rec',  'val-rec',  bd.recency);
-        animateBar('bar-rel',  'val-rel',  bd.clinical_relevance);
+        const bd = doc.reliability_breakdown || {};
+        animateBar('bar-sim',  'val-sim',  bd.similarity || 0);
+        animateBar('bar-cred', 'val-cred', bd.credibility || 0);
+        animateBar('bar-rec',  'val-rec',  bd.recency || 0);
+        animateBar('bar-rel',  'val-rel',  bd.clinical_relevance || 0);
 
         modalOverlay.classList.add('open');
     }
@@ -290,11 +505,42 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById(valId).textContent = pct + '%';
     }
 
-    /* ── Escape HTML ── */
+    /* ── Escape & Sanitize HTML ── */
     function escapeHtml(str) {
         const div = document.createElement('div');
-        div.textContent = str;
+        div.textContent = str === null || str === undefined ? '' : String(str);
         return div.innerHTML;
+    }
+
+    function sanitizeHtml(rawHtml) {
+        const doc = new DOMParser().parseFromString(rawHtml || '', 'text/html');
+        const blockedTags = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'FORM', 'STYLE', 'LINK', 'META', 'BASE', 'SVG', 'MATH']);
+        const walk = (node) => {
+            Array.from(node.children).forEach(el => {
+                if (blockedTags.has(el.tagName)) {
+                    el.remove();
+                    return;
+                }
+                Array.from(el.attributes).forEach(attr => {
+                    const name = attr.name.toLowerCase();
+                    const val = attr.value.trim().toLowerCase();
+                    if (name.startsWith('on') || name === 'style') {
+                        el.removeAttribute(attr.name);
+                    } else if ((name === 'href' || name === 'src' || name === 'action') &&
+                               (val.startsWith('javascript:') || val.startsWith('vbscript:') || val.startsWith('data:'))) {
+                        el.removeAttribute(attr.name);
+                    }
+                });
+                walk(el);
+            });
+        };
+        walk(doc.body);
+        return doc.body.innerHTML;
+    }
+
+    function renderSafeMarkdown(mdText) {
+        const parsed = typeof marked !== 'undefined' ? marked.parse(String(mdText || '')) : escapeHtml(mdText);
+        return sanitizeHtml(parsed);
     }
 
     /* ── Interactive Reliability Chart ── */
@@ -413,17 +659,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatInput = document.getElementById('chat-input');
     const chatSendBtn = document.getElementById('chat-send-btn');
     const chatHistoryEl = document.getElementById('chat-history');
+    let chatInFlight = false;
+
+    function resetChatHistoryUI() {
+        if (!chatHistoryEl) return;
+        chatHistoryEl.innerHTML = `
+            <div class="chat-message assistant">
+                <div class="msg-icon"><i class="fa-solid fa-robot"></i></div>
+                <div class="msg-bubble">I have generated the clinical report based on the patient's data and retrieved guidelines. Do you have any follow-up questions?</div>
+            </div>
+        `;
+    }
 
     if (chatSendBtn && chatInput) {
         chatSendBtn.addEventListener('click', sendChatMessage);
-        chatInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') sendChatMessage();
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendChatMessage();
+            }
         });
     }
 
     async function sendChatMessage() {
         const text = chatInput.value.trim();
-        if (!text || !currentPatientData || !currentEvidence) return;
+        if (!text || !currentPatientData || !currentEvidence || chatInFlight) return;
+
+        chatInFlight = true;
+        chatSendBtn.disabled = true;
 
         // Add User Message UI
         appendChatMessage(text, 'user');
@@ -456,7 +719,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Update UI
                 const loadingEl = document.getElementById(loadingId);
                 if (loadingEl) {
-                    loadingEl.querySelector('.msg-bubble').innerHTML = marked.parse(data.response);
+                    loadingEl.querySelector('.msg-bubble').innerHTML = renderSafeMarkdown(data.response);
                 }
                 chatHistoryEl.scrollTop = chatHistoryEl.scrollHeight;
             } else {
@@ -468,6 +731,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (loadingEl) {
                 loadingEl.querySelector('.msg-bubble').textContent = "Failed to connect to chat API.";
             }
+        } finally {
+            chatInFlight = false;
+            chatSendBtn.disabled = false;
         }
     }
 
@@ -480,7 +746,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         div.innerHTML = `
             <div class="msg-icon"><i class="fa-solid ${icon}"></i></div>
-            <div class="msg-bubble">${role === 'user' ? escapeHtml(text) : marked.parse(text)}</div>
+            <div class="msg-bubble">${role === 'user' ? escapeHtml(text) : renderSafeMarkdown(text)}</div>
         `;
         
         chatHistoryEl.appendChild(div);
@@ -494,6 +760,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function loadPreset(type) {
     // Reset
     document.getElementById('patient-form').reset();
+    if (window.__clearVisits) window.__clearVisits();
 
     const presets = {
         hypertension: {
@@ -503,7 +770,8 @@ function loadPreset(type) {
             medications: '',
             allergies: '',
             sys_bp: 172, dia_bp: 108, hr: 88, rr: 18, spo2: 97,
-            lvef: '', fbg: 105, hba1c: 5.8, egfr: 85, ntprobnp: ''
+            lvef: '', map_bp: 129, lactate: 1.1,
+            fbg: 105, hba1c: 5.8, egfr: 85, ntprobnp: '', creatinine: 0.9, potassium: 4.1
         },
         hf: {
             age: 68, gender: 'Female',
@@ -512,7 +780,8 @@ function loadPreset(type) {
             medications: 'Lisinopril 10mg, Metoprolol 25mg',
             allergies: 'Aspirin (causes rash)',
             sys_bp: 138, dia_bp: 82, hr: 96, rr: 24, spo2: 93,
-            lvef: 32, fbg: '', hba1c: '', egfr: 55, ntprobnp: 2800
+            lvef: 32, map_bp: 101, lactate: 1.9,
+            fbg: '', hba1c: '', egfr: 55, ntprobnp: 2800, creatinine: 1.2, potassium: 4.5
         },
         diabetes: {
             age: 58, gender: 'Male',
@@ -521,7 +790,8 @@ function loadPreset(type) {
             medications: '',
             allergies: 'Penicillin',
             sys_bp: 148, dia_bp: 92, hr: 78, rr: 16, spo2: 98,
-            lvef: '', fbg: 185, hba1c: 8.2, egfr: 62, ntprobnp: ''
+            lvef: '', map_bp: 111, lactate: 1.3,
+            fbg: 185, hba1c: 8.2, egfr: 62, ntprobnp: '', creatinine: 1.3, potassium: 4.3
         },
         asthma: {
             age: 24, gender: 'Female',
@@ -530,7 +800,38 @@ function loadPreset(type) {
             medications: 'Albuterol inhaler PRN',
             allergies: 'Dust mites, NSAIDs',
             sys_bp: 128, dia_bp: 78, hr: 128, rr: 34, spo2: 87,
-            lvef: '', fbg: '', hba1c: '', egfr: '', ntprobnp: ''
+            lvef: '', map_bp: 95, lactate: 2.1,
+            fbg: '', hba1c: '', egfr: '', ntprobnp: '', creatinine: 0.8, potassium: 4.0
+        },
+        sepsis_aki: {
+            age: 71, gender: 'Male',
+            symptoms: 'Fever, hypotension, oliguria, confusion',
+            history: 'Sepsis, Acute Kidney Injury, Type 2 Diabetes',
+            medications: 'Metformin, Vancomycin, Furosemide',
+            allergies: 'Penicillin',
+            sys_bp: 84, dia_bp: 50, hr: 118, rr: 26, spo2: 91,
+            lvef: 52, map_bp: 61, lactate: 4.6,
+            fbg: 192, hba1c: 7.4, egfr: 24, ntprobnp: 220, creatinine: 2.9, potassium: 5.3,
+            visits: [
+                { hour: 12, map: 72, hr: 98, lactate: 2.3, creatinine: 1.6, potassium: 4.5 },
+                { hour: 24, map: 66, hr: 108, lactate: 3.4, creatinine: 2.2, potassium: 4.9 },
+                { hour: 47, map: 61, hr: 118, lactate: 4.6, creatinine: 2.9, potassium: 5.3 }
+            ]
+        },
+        hf_hyperk: {
+            age: 74, gender: 'Female',
+            symptoms: 'Dyspnea, peripheral edema, weakness',
+            history: 'Heart Failure, Chronic Kidney Disease',
+            medications: 'Lisinopril, Spironolactone',
+            allergies: 'Sulfa',
+            sys_bp: 108, dia_bp: 68, hr: 92, rr: 22, spo2: 92,
+            lvef: 30, map_bp: 81, lactate: 1.8,
+            fbg: 112, hba1c: '', egfr: 26, ntprobnp: 3400, creatinine: 2.4, potassium: 5.9,
+            visits: [
+                { hour: 18, map: 86, hr: 84, lactate: 1.4, creatinine: 1.9, potassium: 5.1 },
+                { hour: 36, map: 82, hr: 88, lactate: 1.6, creatinine: 2.2, potassium: 5.5 },
+                { hour: 47, map: 81, hr: 92, lactate: 1.8, creatinine: 2.4, potassium: 5.9 }
+            ]
         }
     };
 
@@ -551,11 +852,20 @@ function loadPreset(type) {
     setVal('rr',       p.rr);
     setVal('spo2',     p.spo2);
     setVal('lvef',     p.lvef);
+    setVal('map_bp',   p.map_bp);
+    setVal('lactate',  p.lactate);
     setVal('fbg',      p.fbg);
     setVal('hba1c',    p.hba1c);
     setVal('egfr',     p.egfr);
     setVal('ntprobnp', p.ntprobnp);
+    setVal('creatinine', p.creatinine);
+    setVal('potassium', p.potassium);
 
-    // Quick visual feedback on the sidebar
-    document.getElementById('gender').value = p.gender || '';
+    const det = document.getElementById('visits-details');
+    if (p.visits && window.__addVisitRow) {
+        if (det) det.open = true;
+        p.visits.forEach(v => window.__addVisitRow(v));
+    } else if (det) {
+        det.open = false;
+    }
 }

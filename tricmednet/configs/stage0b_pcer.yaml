@@ -1,0 +1,11 @@
+# Stage 0b: Fine-tune PCER evidence reader on applicability & conflict-pair labels
+stage: "stage0b_pcer"
+epochs: 15
+batch_size: 32
+lr_new: 1.0e-3
+lr_lora: 2.0e-5
+weight_decay: 1.0e-4
+grad_clip: 1.0
+amp: true
+seed: 42
+checkpoint_path: "tricmednet/checkpoints/stage0b_pcer.pt"

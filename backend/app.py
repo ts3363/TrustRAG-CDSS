@@ -1,69 +1,123 @@
+import logging
 import os
+import sys
+from typing import Any, Dict, List, Optional
+
 from fastapi import FastAPI, HTTPException
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
-from typing import List, Dict, Optional, Any
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+# Ensure repository root and backend dir are importable regardless of CWD
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(BACKEND_DIR)
+for _p in (REPO_ROOT, BACKEND_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from retriever import HybridRetriever
 from reliability_ranker import ReliabilityRanker
 from llm_generator import ClinicalGenerator
 from hallucination_detector import HallucinationDetector
+from tricmednet.app.inference_service import TriCMedNetInferenceService
 
-app = FastAPI(title="TrustRAG-CDSS API", description="Reliability-Aware Retrieval-Augmented Clinical Decision Support System")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+logger = logging.getLogger("trustrag.api")
 
-# Initialize modules globally (with lazy loading if needed)
-print("Initializing TrustRAG-CDSS Modules...")
+app = FastAPI(
+    title="TrustRAG-CDSS API",
+    description="Reliability-Aware Retrieval-Augmented Clinical Decision Support System",
+)
+
+# Initialize modules globally
+logger.info("Initializing TrustRAG-CDSS Modules...")
 retriever = HybridRetriever()
 ranker = ReliabilityRanker()
 generator = ClinicalGenerator()
 hallucination_detector = HallucinationDetector(dense_retriever=retriever)
-print("Modules Initialized Successfully!")
+tricmednet_service = TriCMedNetInferenceService()
+logger.info("Modules Initialized Successfully!")
+
 
 # Define Pydantic Models for request validation
 class Vitals(BaseModel):
-    systolic_bp: Optional[int] = None
-    diastolic_bp: Optional[int] = None
-    heart_rate: Optional[int] = None
-    resp_rate: Optional[int] = None
-    spo2: Optional[int] = None
-    temperature: Optional[float] = None
-    lvef: Optional[int] = None
-    pef: Optional[int] = None
+    systolic_bp: Optional[float] = Field(default=None, ge=0, le=350)
+    diastolic_bp: Optional[float] = Field(default=None, ge=0, le=250)
+    heart_rate: Optional[float] = Field(default=None, ge=0, le=350)
+    resp_rate: Optional[float] = Field(default=None, ge=0, le=120)
+    spo2: Optional[float] = Field(default=None, ge=0, le=100)
+    temperature: Optional[float] = Field(default=None, ge=20, le=115)
+    lvef: Optional[float] = Field(default=None, ge=0, le=100)
+    pef: Optional[float] = Field(default=None, ge=0, le=1000)
+    map: Optional[float] = Field(default=None, ge=0, le=300)
+
 
 class Labs(BaseModel):
-    fasting_glucose: Optional[float] = None
-    hba1c: Optional[float] = None
-    nt_probnp: Optional[float] = None
-    bnp: Optional[float] = None
-    egfr: Optional[float] = None
+    fasting_glucose: Optional[float] = Field(default=None, ge=0)
+    hba1c: Optional[float] = Field(default=None, ge=0, le=30)
+    nt_probnp: Optional[float] = Field(default=None, ge=0)
+    bnp: Optional[float] = Field(default=None, ge=0)
+    egfr: Optional[float] = Field(default=None, ge=0, le=300)
+    creatinine: Optional[float] = Field(default=None, ge=0)
+    potassium: Optional[float] = Field(default=None, ge=0, le=20)
+    lactate: Optional[float] = Field(default=None, ge=0)
+    wbc: Optional[float] = Field(default=None, ge=0)
+    platelets: Optional[float] = Field(default=None, ge=0)
+
 
 class PatientData(BaseModel):
-    age: Optional[int] = None
+    age: Optional[int] = Field(default=None, ge=0, le=130)
     gender: Optional[str] = None
-    symptoms: List[str] = []
-    history: List[str] = []
-    medications: List[str] = []
-    allergies: List[str] = []
+    symptoms: List[str] = Field(default_factory=list)
+    history: List[str] = Field(default_factory=list)
+    medications: List[str] = Field(default_factory=list)
+    proposed_medications: List[str] = Field(default_factory=list)
+    allergies: List[str] = Field(default_factory=list)
     vitals: Optional[Vitals] = None
     labs: Optional[Labs] = None
+    visits: Optional[List[Dict[str, Any]]] = None
     notes: Optional[str] = None
 
+
+@app.get("/api/health")
+def health_check():
+    """Lightweight healthcheck endpoint for container orchestrators and launchers."""
+    return {
+        "status": "ok",
+        "corpus_size": len(retriever.documents),
+        "dense_retrieval": bool(retriever.dense_available),
+        "llm_online": bool(generator.has_gemini),
+        "tricmednet_checkpoint": bool(tricmednet_service.checkpoint_loaded),
+    }
+
+
+@app.post("/api/tricmednet/predict")
+def tricmednet_predict(patient: PatientData):
+    """Run calibrated TriC-MedNet three-branch inference, VoI test ranking, and DDI safety audit."""
+    try:
+        return tricmednet_service.predict(patient.model_dump())
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error during TriC-MedNet prediction")
+        raise HTTPException(status_code=500, detail="Internal error during TriC-MedNet inference.")
+
+
 @app.post("/api/diagnose")
-async def diagnose(patient: PatientData):
+def diagnose(patient: PatientData):
     """
     Main TrustRAG-CDSS Pipeline:
     1. Extract query from patient data.
     2. Hybrid Retrieve.
     3. Reliability Rank.
     4. LLM Generate.
-    5. Hallucination Check.
+    5. Hallucination Check + Auto-Reflection.
+    6. TriC-MedNet Three-Branch Inference & Deterministic DDI Guardrail.
     """
     try:
         patient_dict = patient.model_dump()
         
         # 1. Formulate Search Query
-        # Combine symptoms, history, and relevant notes
         query_parts = []
         if patient.symptoms:
             query_parts.extend(patient.symptoms)
@@ -72,7 +126,7 @@ async def diagnose(patient: PatientData):
         if patient.notes:
             query_parts.append(patient.notes)
             
-        # Add vital triggers to query explicitly
+        # Add vital/lab triggers to query explicitly
         if patient.vitals and patient.vitals.systolic_bp is not None and patient.vitals.systolic_bp >= 140:
             query_parts.append("hypertension")
         if patient.vitals and patient.vitals.lvef is not None and patient.vitals.lvef <= 40:
@@ -100,20 +154,32 @@ async def diagnose(patient: PatientData):
         
         # 6. Self-Correcting RAG (Auto-Reflection)
         if verification_results["metrics"]["unsupported"] > 0 and generator.has_gemini:
-            print("Self-Correcting RAG: Unsupported claims detected. Attempting rewrite...")
+            logger.info("Self-Correcting RAG: Unsupported claims detected. Attempting rewrite...")
             report_text = generator.rewrite_report(report_text, verification_results["claims"], patient_dict, ranked_docs)
-            # Re-verify the corrected report
             verification_results = hallucination_detector.verify_report(report_text, ranked_docs)
             
-        # 7. Multi-Agent Peer Review & Pharmacovigilance (Critic Agent)
+        # 7. TriC-MedNet Neural Inference (Three-branch temporal/conflict/missingness + DDI verifier)
+        tricmednet_result = tricmednet_service.predict(patient_dict)
+
+        # 8. Multi-Agent Peer Review & Pharmacovigilance (Critic Agent + Always-On Deterministic DDI Guard)
+        review_sections = []
         if generator.has_gemini:
-            print("Multi-Agent Review: Running Critic Agent for Pharmacovigilance...")
+            logger.info("Multi-Agent Review: Running Critic Agent for Pharmacovigilance...")
             review_notes = generator.critic_review(report_text, patient_dict, ranked_docs)
             if review_notes:
-                report_text += "\n\n## 🧑‍⚕️ SENIOR REVIEWER'S NOTES & SAFETY CHECK\n" + review_notes
+                review_sections.append(review_notes)
+
+        if tricmednet_result["safety_audit"]["alerts"]:
+            alert_lines = "\n".join(
+                f"- **[{al['severity']}] {al['drugs']}**: {al['message']}"
+                for al in tricmednet_result["safety_audit"]["alerts"]
+            )
+            review_sections.append(alert_lines)
+
+        if review_sections:
+            report_text += "\n\n## 🧑‍⚕️ SENIOR REVIEWER'S NOTES & SAFETY CHECK\n" + "\n\n".join(review_sections)
         
         # Calculate overall system confidence
-        # Confidence is a product of average evidence reliability and grounding rate
         avg_reliability = sum(d["reliability_score"] for d in ranked_docs) / len(ranked_docs) if ranked_docs else 0.0
         confidence_score = avg_reliability * verification_results["grounding_rate"]
         
@@ -124,17 +190,21 @@ async def diagnose(patient: PatientData):
             "report": report_text,
             "verification": verification_results,
             "confidence_score": confidence_score,
-            "is_offline_mode": not generator.has_gemini
+            "is_offline_mode": not generator.has_gemini,
+            "tricmednet": tricmednet_result,
         }
 
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error during clinical diagnosis pipeline")
+        raise HTTPException(status_code=500, detail="Internal error during clinical diagnosis.")
+
 
 class ChatMessage(BaseModel):
     role: str
     content: str
+
 
 class ChatRequest(BaseModel):
     patient_data: PatientData
@@ -142,8 +212,9 @@ class ChatRequest(BaseModel):
     chat_history: List[ChatMessage]
     user_message: str
 
+
 @app.post("/api/chat")
-async def chat(request: ChatRequest):
+def chat(request: ChatRequest):
     try:
         patient_dict = request.patient_data.model_dump()
         response = generator.generate_chat_response(
@@ -155,10 +226,11 @@ async def chat(request: ChatRequest):
         if not response:
             raise HTTPException(status_code=500, detail="Failed to generate chat response.")
         return {"response": response}
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Error during clinical chat generation")
+        raise HTTPException(status_code=500, detail="Internal error during clinical chat.")
 
 @app.get("/api/evidence")
 async def get_evidence():

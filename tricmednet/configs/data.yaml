@@ -1,0 +1,27 @@
+# Data pipeline configuration for TriC-MedNet
+cohort:
+  min_age: 18
+  min_los_hours: 24
+  horizon_hours: 48        # T = 48 (1-hour bins)
+  bin_size_hours: 1
+
+dimensions:
+  T: 48                    # Temporal steps
+  D: 40                    # Vital & lab features
+  S: 4                     # Static features: [age_norm, is_female, emergency_admit, baseline_egfr_norm]
+  K: 2                     # Binary classification: in-hospital mortality
+  k: 8                     # Top-k retrieved passages
+
+splits:
+  train: 0.70
+  val: 0.15
+  test: 0.15
+  temporal_cutoff_quantile: 0.80
+
+paths:
+  rules_file: "tricmednet/data/rules/rules.json"
+  guidelines_file: "data/guidelines.json"
+  processed_dir: "tricmednet/data/processed"
+  cache_dir: "tricmednet/data/cache"
+
+seed: 42

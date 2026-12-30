@@ -1282,3 +1282,166 @@ input::placeholder, textarea::placeholder {
     justify-content: center;
     border-radius: 12px;
 }
+
+
+/* ── Longitudinal ICU Visits & TriC-MedNet Panel ── */
+.visits-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    list-style: none;
+}
+.visits-container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+}
+.visit-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr) 24px;
+    gap: 4px;
+    align-items: center;
+}
+.visit-row input {
+    width: 100%;
+    padding: 5px 4px;
+    font-size: 11px;
+    border-radius: 6px;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-deep);
+    color: var(--text-0);
+}
+.v-del {
+    border: none;
+    background: transparent;
+    color: var(--rose);
+    font-size: 16px;
+    cursor: pointer;
+}
+.btn-add-visit {
+    margin-top: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px dashed var(--blue);
+    background: rgba(37, 99, 235, 0.05);
+    color: var(--blue);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tric-panel {
+    margin-bottom: 24px;
+}
+.tric-body {
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.tric-banner {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr) 1.6fr;
+    gap: 12px;
+}
+.tric-stat {
+    background: var(--bg-deep);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.tric-stat-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-3);
+}
+.tric-stat-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text-0);
+}
+.tric-stat-detail {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-1);
+}
+.action-badge {
+    padding: 5px 12px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+}
+.action-badge.predict     { background: var(--emerald-bg); color: var(--emerald); }
+.action-badge.order_test  { background: rgba(245, 158, 11, 0.14); color: #b45309; }
+.action-badge.re_retrieve { background: rgba(37, 99, 235, 0.12); color: var(--blue); }
+.action-badge.abstain     { background: var(--rose-glow); color: var(--rose); }
+
+.tric-charts-grid,
+.tric-lists-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+.tric-chart-box,
+.tric-subcard {
+    background: var(--bg-deep);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+.tric-chart-box h4,
+.tric-subcard h4 {
+    font-size: 12.5px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    color: var(--text-0);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.tric-canvas-wrap {
+    position: relative;
+    height: 175px;
+}
+.voi-list, .safety-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.voi-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid var(--glass-border);
+    font-size: 12.5px;
+}
+.voi-rank { font-weight: 700; color: var(--text-0); }
+.voi-gain { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--blue); font-weight: 700; }
+
+.safety-item {
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    border-left: 3px solid var(--emerald);
+    background: var(--emerald-bg);
+    color: #065f46;
+}
+.safety-item.critical { border-left-color: var(--rose); background: var(--rose-glow); color: #9f1239; }
+.safety-item.high     { border-left-color: #d97706; background: rgba(245, 158, 11, 0.14); color: #92400e; }
+.safety-item.moderate { border-left-color: var(--blue); background: rgba(37, 99, 235, 0.10); color: #1e40af; }
+
+@media (max-width: 1100px) {
+    .tric-banner { grid-template-columns: repeat(2, 1fr); }
+    .tric-charts-grid, .tric-lists-grid { grid-template-columns: 1fr; }
+}

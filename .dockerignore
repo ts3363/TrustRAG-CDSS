@@ -3,9 +3,12 @@ __pycache__/
 *$py.class
 *.so
 .env
+backend/.env
 .venv
 env/
 venv/
 .git
 .github
-frontend/medical_ai_illustration.png
+.pytest_cache
+tricmednet/data/processed/
+tricmednet/eval/paper_outputs/

@@ -127,6 +127,22 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="map_bp">MAP</label>
+                                <div class="input-with-unit">
+                                    <input type="number" step="0.1" id="map_bp" placeholder="85">
+                                    <span class="unit">mmHg</span>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="lactate">Lactate</label>
+                                <div class="input-with-unit">
+                                    <input type="number" step="0.1" id="lactate" placeholder="1.2">
+                                    <span class="unit">mmol/L</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Labs -->
@@ -164,7 +180,35 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="creatinine">Creatinine</label>
+                                <div class="input-with-unit">
+                                    <input type="number" step="0.1" id="creatinine" placeholder="1.0">
+                                    <span class="unit">mg/dL</span>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="potassium">Potassium</label>
+                                <div class="input-with-unit">
+                                    <input type="number" step="0.1" id="potassium" placeholder="4.2">
+                                    <span class="unit">mmol/L</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+
+                    <!-- Longitudinal ICU Visits (48h) -->
+                    <details class="form-section visits-section" id="visits-details">
+                        <summary class="section-label visits-summary">
+                            <span><i class="fa-solid fa-clock-rotate-left"></i> Longitudinal ICU Visits (48h)</span>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </summary>
+                        <div id="visits-container" class="visits-container"></div>
+                        <button type="button" class="btn-add-visit" id="add-visit-btn">
+                            <i class="fa-solid fa-plus"></i> Add Hour Snapshot
+                        </button>
+                    </details>
 
                     <!-- Submit -->
                     <button type="submit" class="btn-analyze" id="analyze-btn">
@@ -193,6 +237,12 @@
                             </button>
                             <button type="button" class="chip" onclick="loadPreset('asthma')">
                                 <i class="fa-solid fa-lungs"></i> Asthma
+                            </button>
+                            <button type="button" class="chip" onclick="loadPreset('sepsis_aki')">
+                                <i class="fa-solid fa-bacterium"></i> Septic Shock + AKI
+                            </button>
+                            <button type="button" class="chip" onclick="loadPreset('hf_hyperk')">
+                                <i class="fa-solid fa-bolt"></i> HFrEF + HyperK
                             </button>
                         </div>
                     </div>
@@ -317,6 +367,67 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- TriC-MedNet Neural Intelligence Panel -->
+                    <section id="tricmednet-panel" class="glass-card tric-panel hidden">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i class="fa-solid fa-diagram-project"></i>
+                                <h3>TriC-MedNet Three-Branch Neural Diagnostics &amp; Uncertainty Policy</h3>
+                            </div>
+                            <span id="tric-action-badge" class="action-badge predict">PREDICT</span>
+                        </div>
+                        <div class="card-body tric-body">
+                            <div class="tric-banner">
+                                <div class="tric-stat">
+                                    <span class="tric-stat-label">Mortality Risk</span>
+                                    <span class="tric-stat-value" id="tric-risk">--</span>
+                                </div>
+                                <div class="tric-stat">
+                                    <span class="tric-stat-label">Epistemic Uncertainty (u&prime;)</span>
+                                    <span class="tric-stat-value" id="tric-uncertainty">--</span>
+                                </div>
+                                <div class="tric-stat">
+                                    <span class="tric-stat-label">Conformal Threshold</span>
+                                    <span class="tric-stat-value" id="tric-threshold">--</span>
+                                </div>
+                                <div class="tric-stat">
+                                    <span class="tric-stat-label">Conflict (&kappa;)</span>
+                                    <span class="tric-stat-value" id="tric-kappa">--</span>
+                                </div>
+                                <div class="tric-stat">
+                                    <span class="tric-stat-label">Missingness</span>
+                                    <span class="tric-stat-value" id="tric-missingness">--</span>
+                                </div>
+                                <div class="tric-stat wide">
+                                    <span class="tric-stat-label">Policy Recommendation</span>
+                                    <span class="tric-stat-detail" id="tric-action-detail">--</span>
+                                </div>
+                            </div>
+
+                            <div class="tric-charts-grid">
+                                <div class="tric-chart-box">
+                                    <h4><i class="fa-solid fa-sliders"></i> Branch Reliability Weights (&rho;<sub>T</sub>, &rho;<sub>E</sub>, &rho;<sub>C</sub>)</h4>
+                                    <div class="tric-canvas-wrap"><canvas id="branch-reliability-chart"></canvas></div>
+                                </div>
+                                <div class="tric-chart-box">
+                                    <h4><i class="fa-solid fa-chart-pie"></i> Causal Doubt Attribution Breakdown</h4>
+                                    <div class="tric-canvas-wrap"><canvas id="doubt-attribution-chart"></canvas></div>
+                                </div>
+                            </div>
+
+                            <div class="tric-lists-grid">
+                                <div class="tric-subcard">
+                                    <h4><i class="fa-solid fa-vial-circle-check"></i> Value-of-Information (VoI) Recommended Next Tests</h4>
+                                    <div id="voi-tests-list" class="voi-list"></div>
+                                </div>
+                                <div class="tric-subcard">
+                                    <h4><i class="fa-solid fa-prescription-bottle-medical"></i> Pharmacovigilance DDI &amp; Contraindication Audit</h4>
+                                    <div id="safety-alerts-list" class="safety-list"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
 
                     <!-- Main Grid -->
                     <div class="results-grid">

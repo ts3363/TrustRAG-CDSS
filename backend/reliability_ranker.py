@@ -1,10 +1,10 @@
 import datetime
 import math
-import numpy as np
+
 
 class ReliabilityRanker:
-    def __init__(self, current_year=2026, decay_rate=0.04):
-        self.current_year = current_year
+    def __init__(self, current_year=None, decay_rate=0.04):
+        self.current_year = current_year if current_year is not None else datetime.date.today().year
         self.decay_rate = decay_rate
         
         # Weights for the reliability components (must sum to 1.0)
@@ -16,7 +16,7 @@ class ReliabilityRanker:
     def calculate_recency_score(self, pub_year):
         """Calculates exponential decay score based on document age."""
         if pub_year is None:
-            return 0.5 # Default middle score if year is missing
+            return 0.5  # Default middle score if year is missing
         
         age = max(0, self.current_year - pub_year)
         # Exponential decay: e^(-lambda * age)
@@ -27,55 +27,71 @@ class ReliabilityRanker:
         Evaluate how directly the document content aligns with patient clinical state:
         - Check patient age, symptoms, vitals, lab results.
         """
+        patient_data = patient_data or {}
         relevance_score = 0.0
         content_lower = doc.get("content", "").lower()
         keywords = [k.lower() for k in doc.get("keywords", [])]
         
         # 1. Symptom matching
-        symptoms = patient_data.get("symptoms", [])
+        symptoms = patient_data.get("symptoms") or []
+        symptoms_lower = [s.lower() for s in symptoms]
         matched_symptoms = 0
-        for symptom in symptoms:
-            sym_lower = symptom.lower()
+        for sym_lower in symptoms_lower:
             if sym_lower in content_lower or any(sym_lower in kw for kw in keywords):
                 matched_symptoms += 1
-        if symptoms:
-            relevance_score += 0.3 * (matched_symptoms / len(symptoms))
+        if symptoms_lower:
+            relevance_score += 0.3 * (matched_symptoms / len(symptoms_lower))
 
         # 2. Vitals/Lab triggers matching document context
-        vitals = patient_data.get("vitals", {})
-        labs = patient_data.get("labs", {})
+        vitals = patient_data.get("vitals") or {}
+        labs = patient_data.get("labs") or {}
+        history = patient_data.get("history") or []
+        history_lower = [h.lower() for h in history]
         
         # Check hypertension triggers
         sbp = vitals.get("systolic_bp")
         dbp = vitals.get("diastolic_bp")
-        if (sbp and sbp >= 140) or (dbp and dbp >= 90):
+        if (sbp is not None and sbp >= 140) or (dbp is not None and dbp >= 90):
             if "hypertension" in content_lower or "blood pressure" in content_lower:
                 relevance_score += 0.2
                 
         # Check diabetes triggers
         fbg = labs.get("fasting_glucose")
         hba1c = labs.get("hba1c")
-        if (fbg and fbg >= 126) or (hba1c and hba1c >= 6.5) or "diabetes" in patient_data.get("history", []):
+        if (
+            (fbg is not None and fbg >= 126)
+            or (hba1c is not None and hba1c >= 6.5)
+            or any("diabetes" in h for h in history_lower)
+        ):
             if "diabetes" in content_lower or "metformin" in content_lower or "glucose" in content_lower:
                 relevance_score += 0.2
                 
         # Check heart failure triggers
         lvef = vitals.get("lvef")
-        bnp = labs.get("bnp") or labs.get("nt_probnp")
-        if (lvef and lvef <= 40) or (bnp and bnp >= 125):
+        bnp = labs.get("bnp") if labs.get("bnp") is not None else labs.get("nt_probnp")
+        if (
+            (lvef is not None and lvef <= 40)
+            or (bnp is not None and bnp >= 125)
+            or any("heart failure" in h for h in history_lower)
+        ):
             if "heart failure" in content_lower or "lvef" in content_lower or "arni" in content_lower or "hfref" in content_lower:
                 relevance_score += 0.2
 
         # Check asthma/oxygen triggers
         spo2 = vitals.get("spo2")
         rr = vitals.get("resp_rate")
-        if (spo2 and spo2 < 93) or (rr and rr > 24) or "asthma" in symptoms or "wheezing" in symptoms:
+        if (
+            (spo2 is not None and spo2 < 93)
+            or (rr is not None and rr > 24)
+            or any("asthma" in s or "wheezing" in s for s in symptoms_lower)
+            or any("asthma" in h for h in history_lower)
+        ):
             if "asthma" in content_lower or "exacerbation" in content_lower or "saba" in content_lower or "albuterol" in content_lower:
                 relevance_score += 0.2
                 
         # 3. Demographic/History match
         age = patient_data.get("age")
-        if age:
+        if age is not None:
             if age >= 80 and "80 years" in content_lower:
                 relevance_score += 0.1
             elif age >= 55 and "55 years" in content_lower:
@@ -83,14 +99,12 @@ class ReliabilityRanker:
             elif age < 55 and "under 55" in content_lower:
                 relevance_score += 0.1
                 
-        history = patient_data.get("history", [])
         matched_history = 0
-        for hist_item in history:
-            hist_lower = hist_item.lower()
+        for hist_lower in history_lower:
             if hist_lower in content_lower:
                 matched_history += 1
-        if history:
-            relevance_score += 0.2 * (matched_history / len(history))
+        if history_lower:
+            relevance_score += 0.2 * (matched_history / len(history_lower))
             
         return min(1.0, relevance_score)
 

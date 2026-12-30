@@ -21,7 +21,10 @@ class HallucinationDetector:
             self.dense_available = True
         elif HAS_DENSE:
             try:
-                self.model = SentenceTransformer('all-MiniLM-L6-v2')
+                try:
+                    self.model = SentenceTransformer('all-MiniLM-L6-v2', local_files_only=True)
+                except Exception:
+                    self.model = SentenceTransformer('all-MiniLM-L6-v2')
                 self.dense_available = True
             except Exception:
                 self.dense_available = False
@@ -109,8 +112,11 @@ class HallucinationDetector:
             "semaglutide", "liraglutide", "indapamide", "chlorthalidone", "enalapril"
         ]
         
-        # Only check actual drug name entities (not broad class names which are common)
-        mentioned_entities = [ent for ent in medical_entities if ent in sentence_lower]
+        # Only check actual drug name entities with word-boundary matching
+        mentioned_entities = [
+            ent for ent in medical_entities
+            if re.search(rf'\b{re.escape(ent)}\b', sentence_lower)
+        ]
         
         # Build combined evidence text
         all_evidence_text = " ".join([d["content"].lower() for d in evidence_docs])
@@ -121,18 +127,46 @@ class HallucinationDetector:
         combined_evidence = all_evidence_text + " " + all_keywords
         
         for ent in mentioned_entities:
-            if ent not in combined_evidence:
+            if not re.search(rf'\b{re.escape(ent)}\b', combined_evidence):
                 return False, f"Unsupported drug/entity: '{ent}' not found in retrieved guidelines."
                 
         return True, "All clinical entities supported."
 
-    def verify_sentence(self, sentence, evidence_docs):
+    def _prepare_evidence_embeddings(self, evidence_docs):
+        """Split evidence docs into sentences and batch-encode once per report."""
+        evidence_contents = [d["content"] for d in evidence_docs]
+        evidence_with_titles = [
+            d.get("title", "") + " " + d["content"]
+            for d in evidence_docs
+        ]
+        all_evidence_sentences = []
+        for content in evidence_contents:
+            all_evidence_sentences.extend(self.get_sentences(content))
+        if not all_evidence_sentences:
+            all_evidence_sentences = evidence_with_titles
+
+        doc_embs = None
+        if self.dense_available and self.model and all_evidence_sentences:
+            try:
+                doc_embs = np.asarray(
+                    self.model.encode(all_evidence_sentences, show_progress_bar=False),
+                    dtype=np.float32,
+                )
+                doc_norms = np.linalg.norm(doc_embs, axis=1, keepdims=True)
+                doc_norms[doc_norms == 0] = 1.0
+                doc_embs = doc_embs / doc_norms
+            except Exception:
+                doc_embs = None
+        return evidence_contents, evidence_with_titles, all_evidence_sentences, doc_embs
+
+    def verify_sentence(self, sentence, evidence_docs, _precomputed=None, _sent_emb=None):
         """
         Verify a single sentence against the evidence.
         Returns:
             status: 'Grounded', 'Partially Grounded', or 'Unsupported'
             score: float value of alignment
             details: reason or info
+            source_sentence: best matching evidence sentence (or empty string)
         """
         cleaned = self.clean_sentence(sentence)
         if not cleaned or len(cleaned) < 8:
@@ -142,40 +176,37 @@ class HallucinationDetector:
         if self.is_meta_sentence(sentence):
             return "Grounded", 0.95, "System-generated quality assessment (not a clinical claim).", ""
 
+        if not evidence_docs:
+            return "Unsupported", 0.0, "No retrieved evidence documents available for verification.", ""
+
         # 2. Run clinical entity overlap check
         entities_ok, msg = self.check_entity_overlap(sentence, evidence_docs)
         if not entities_ok:
             return "Unsupported", 0.15, msg, ""
 
         # 3. Calculate semantic/token similarity
-        evidence_contents = [d["content"] for d in evidence_docs]
+        if _precomputed is not None:
+            evidence_contents, evidence_with_titles, all_evidence_sentences, doc_embs = _precomputed
+        else:
+            evidence_contents, evidence_with_titles, all_evidence_sentences, doc_embs = (
+                self._prepare_evidence_embeddings(evidence_docs)
+            )
         source_sentence = ""
         
-        evidence_with_titles = [
-            d.get("title", "") + " " + d["content"] 
-            for d in evidence_docs
-        ]
-        
-        if self.dense_available and self.model:
+        if doc_embs is not None and len(all_evidence_sentences) > 0:
             try:
-                sent_emb = self.model.encode([cleaned], show_progress_bar=False)
+                if _sent_emb is not None:
+                    sent_emb = _sent_emb
+                else:
+                    sent_emb = np.asarray(
+                        self.model.encode([cleaned], show_progress_bar=False),
+                        dtype=np.float32,
+                    )[0]
+                    norm = float(np.linalg.norm(sent_emb))
+                    if norm > 0:
+                        sent_emb = sent_emb / norm
                 
-                # Split all evidence into individual sentences for fine-grained matching
-                all_evidence_sentences = []
-                for content in evidence_contents:
-                    all_evidence_sentences.extend(self.get_sentences(content))
-                
-                if not all_evidence_sentences:
-                    all_evidence_sentences = evidence_with_titles
-                
-                doc_embs = self.model.encode(all_evidence_sentences, show_progress_bar=False)
-                
-                sent_emb = sent_emb / np.linalg.norm(sent_emb)
-                doc_norms = np.linalg.norm(doc_embs, axis=1, keepdims=True)
-                doc_norms[doc_norms == 0] = 1.0
-                doc_embs = doc_embs / doc_norms
-                
-                similarities = np.dot(doc_embs, sent_emb.T).flatten()
+                similarities = np.dot(doc_embs, sent_emb).flatten()
                 max_idx = int(np.argmax(similarities))
                 max_score = float(similarities[max_idx])
                 
@@ -264,8 +295,8 @@ class HallucinationDetector:
 
     def verify_report(self, generated_report, evidence_docs):
         """
-        Splits the report into sentences and runs grounding checks on all.
-        Returns a list of sentence results.
+        Splits the report into sentences and runs batched grounding checks on all.
+        Returns a summary dict with grounding rate, counts, and per-claim details.
         """
         sentences = self.get_sentences(generated_report)
         results = []
@@ -273,9 +304,28 @@ class HallucinationDetector:
         supported_count = 0
         partial_count = 0
         hallucination_count = 0
+
+        # Precompute evidence embeddings and batch-encode claim sentences once
+        precomputed = self._prepare_evidence_embeddings(evidence_docs) if evidence_docs else None
+        sent_embs = None
+        if precomputed is not None and precomputed[3] is not None and sentences:
+            try:
+                cleaned_sentences = [self.clean_sentence(s) or " " for s in sentences]
+                raw_embs = np.asarray(
+                    self.model.encode(cleaned_sentences, show_progress_bar=False),
+                    dtype=np.float32,
+                )
+                norms = np.linalg.norm(raw_embs, axis=1, keepdims=True)
+                norms[norms == 0] = 1.0
+                sent_embs = raw_embs / norms
+            except Exception:
+                sent_embs = None
         
-        for s in sentences:
-            status, score, details, source_sentence = self.verify_sentence(s, evidence_docs)
+        for idx, s in enumerate(sentences):
+            s_emb = sent_embs[idx] if sent_embs is not None else None
+            status, score, details, source_sentence = self.verify_sentence(
+                s, evidence_docs, _precomputed=precomputed, _sent_emb=s_emb
+            )
             
             if status == "Grounded":
                 supported_count += 1

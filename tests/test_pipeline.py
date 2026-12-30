@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from app import app
 from reliability_ranker import ReliabilityRanker
 from hallucination_detector import HallucinationDetector
+from llm_generator import ClinicalGenerator
 
 class TestTrustRAGPipeline(unittest.TestCase):
     @classmethod
@@ -66,6 +67,63 @@ class TestTrustRAGPipeline(unittest.TestCase):
         self.assertIn("evidence", data)
         self.assertIn("verification", data)
         self.assertIn("confidence_score", data)
+
+    def test_health_endpoint(self):
+        """Verify lightweight healthcheck endpoint returns expected status fields."""
+        response = self.client.get("/api/health")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["status"], "ok")
+        self.assertGreater(data["corpus_size"], 0)
+        self.assertIn("tricmednet_checkpoint", data)
+
+    def test_ranker_handles_null_vitals_and_substring_history(self):
+        """Ensure ReliabilityRanker handles None vitals/labs and case-insensitive substring matching."""
+        ranker = ReliabilityRanker(current_year=2026)
+        doc = {
+            "id": "DOC-005",
+            "title": "ADA Diabetes",
+            "content": "Metformin is first-line therapy for type 2 diabetes.",
+            "source_credibility": 0.95,
+            "publication_year": 2024,
+            "hybrid_score": 0.8,
+            "keywords": ["diabetes", "metformin"],
+        }
+        patient = {
+            "age": 60,
+            "symptoms": ["Severe wheezing"],
+            "history": ["Type 2 Diabetes"],
+            "vitals": None,
+            "labs": None,
+        }
+        ranked = ranker.rank([doc], patient)
+        self.assertEqual(len(ranked), 1)
+        self.assertGreater(ranked[0]["reliability_breakdown"]["clinical_relevance"], 0.0)
+
+    def test_offline_rules_zero_egfr_contraindicates_metformin(self):
+        """Verify eGFR=0 is not treated as falsy/normal and contraindicates Metformin."""
+        gen = ClinicalGenerator(api_key="")
+        docs = [
+            {"id": "DOC-004", "title": "WHO Diabetes", "source": "WHO", "source_credibility": 1.0, "content": "HbA1c >= 6.5%"},
+            {"id": "DOC-005", "title": "ADA", "source": "ADA", "source_credibility": 0.95, "content": "Metformin first-line"},
+            {"id": "DOC-009", "title": "Renal", "source": "KDIGO", "source_credibility": 0.95, "content": "eGFR < 30 contraindicated"},
+        ]
+        patient = {
+            "age": 65,
+            "history": ["Type 2 Diabetes"],
+            "labs": {"hba1c": 8.0, "egfr": 0},
+            "vitals": {},
+        }
+        report = gen.generate_report_offline_rules(patient, docs)
+        self.assertIn("CONTRAINDICATED", report)
+        self.assertNotIn("Initiate Metformin 500mg", report)
+
+    def test_hallucination_detector_empty_evidence_and_batch(self):
+        """Verify HallucinationDetector handles empty evidence safely without crashing."""
+        det = HallucinationDetector()
+        res = det.verify_report("Initiate metformin 500mg daily for diabetes management.", [])
+        self.assertEqual(res["metrics"]["unsupported"], 1)
+        self.assertTrue(res["hallucination_detected"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,38 @@
+# TriC-MedNet neural architecture configuration
+model:
+  d: 128                   # Shared latent dimension
+  K: 2                     # Number of target classes
+  k: 8                     # Retrieved passages per stay
+  D: 40                    # Number of temporal features
+  S: 4                     # Number of static features
+  T: 48                    # Number of 1-hour bins
+  dropout: 0.1
+
+mgssm:
+  ssm_state_dim: 16        # N = 16
+  num_layers: 2
+
+pcer:
+  encoder_mode: "lightweight"   # "lightweight" or "biobert"
+  biobert_model_name: "dmis-lab/biobert-base-cased-v1.2"
+  hidden_dim: 768
+  passage_len: 64
+  query_steps: 8           # Tq = last 8 timesteps of H
+  num_heads: 4
+  lora_r: 4
+  lora_alpha: 8.0
+  credibility_dim: 3       # [source_score, recency_score, study_type_score]
+
+completeness:
+  hidden_dim: 128
+
+reliability:
+  hidden_dim: 64
+
+attribution:
+  hidden_dim: 64
+  num_components: 5        # [missing, stale, conflict, retrieval, inherent]
+
+voi:
+  hidden_dim: 128
+  re_retrieval_actions: 3  # {widen_k_16, rerank_credibility, reformulate_query}

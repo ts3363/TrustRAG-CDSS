@@ -1,0 +1,592 @@
+[
+  {
+    "id": "HF-01",
+    "source": "ESC Heart Failure",
+    "year": 2021,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Heart Failure",
+    "conditions": [
+      {"feature": "lvef", "op": "<=", "value": 40}
+    ],
+    "target": "ACE inhibitor",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "In adults with HFrEF (LVEF <= 40%), initiate an ACE inhibitor or ARNI alongside beta-blocker, MRA, and SGLT2 inhibitor to reduce mortality.",
+    "paraphrases": [
+      "Guideline-directed therapy for reduced ejection fraction heart failure (LVEF at or below 40%) recommends starting an ACEi or ARNI as core mortality-reducing treatment.",
+      "Patients exhibiting left ventricular ejection fraction <= 40% should be offered an ACE inhibitor or neprilysin inhibitor when hemodynamically and renally safe."
+    ]
+  },
+  {
+    "id": "HF-02",
+    "source": "ESC Heart Failure",
+    "year": 2021,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Heart Failure",
+    "conditions": [
+      {"feature": "lvef", "op": "<=", "value": 40},
+      {"feature": "map", "op": ">=", "value": 65}
+    ],
+    "target": "Beta-blocker",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "In hemodynamically stable HFrEF patients with LVEF <= 40% and MAP >= 65 mmHg, initiate evidence-based beta-blocker therapy (metoprolol succinate, bisoprolol, or carvedilol).",
+    "paraphrases": [
+      "Stable patients with reduced ejection fraction (LVEF <= 40%) and adequate perfusion pressure (MAP >= 65 mmHg) benefit from beta-blocker initiation.",
+      "Initiate bisoprolol or carvedilol in HFrEF once mean arterial pressure is maintained at or above 65 mmHg."
+    ]
+  },
+  {
+    "id": "HF-03",
+    "source": "ACC/AHA Shock Guidance",
+    "year": 2022,
+    "study_type": "guideline",
+    "evidence_level": "B",
+    "domain": "Heart Failure",
+    "conditions": [
+      {"feature": "map", "op": "<", "value": 65}
+    ],
+    "target": "Beta-blocker",
+    "recommendation": "avoid",
+    "split": "train",
+    "text": "Avoid initiating or up-titrating beta-blockers in hypotensive patients or cardiogenic shock with MAP < 65 mmHg due to risk of worsening hypoperfusion.",
+    "paraphrases": [
+      "Beta-blocker therapy should be withheld when mean arterial pressure drops below 65 mmHg to prevent hemodynamic collapse.",
+      "In acute shock or MAP < 65 mmHg, beta-adrenergic blockade is contraindicated until vasopressor-free stability is restored."
+    ]
+  },
+  {
+    "id": "HF-04",
+    "source": "ESC Heart Failure",
+    "year": 2021,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Heart Failure",
+    "conditions": [
+      {"feature": "bnp", "op": ">=", "value": 400},
+      {"feature": "spo2", "op": "<", "value": 94}
+    ],
+    "target": "Loop diuretic",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "In congested heart failure with elevated BNP >= 400 pg/mL and hypoxemia (SpO2 < 94%), administer intravenous loop diuretics (furosemide) to relieve pulmonary congestion.",
+    "paraphrases": [
+      "Acute volume overload marked by BNP >= 400 pg/mL and oxygen saturation below 94% warrants IV loop diuretic therapy.",
+      "Loop diuretics such as furosemide are indicated for fluid overload when BNP exceeds 400 pg/mL with reduced SpO2."
+    ]
+  },
+  {
+    "id": "HF-05",
+    "source": "KDIGO AKI Consensus",
+    "year": 2023,
+    "study_type": "guideline",
+    "evidence_level": "B",
+    "domain": "AKI",
+    "conditions": [
+      {"feature": "creatinine", "op": ">=", "value": 2.5},
+      {"feature": "map", "op": "<", "value": 65}
+    ],
+    "target": "Loop diuretic",
+    "recommendation": "avoid",
+    "split": "train",
+    "text": "Avoid aggressive loop diuretic dosing in prerenal acute kidney injury with creatinine >= 2.5 mg/dL and hypotension (MAP < 65 mmHg) to avoid worsening renal ischemia.",
+    "paraphrases": [
+      "When serum creatinine is >= 2.5 mg/dL alongside MAP < 65 mmHg, withhold diuretics and evaluate intravascular volume depletion.",
+      "Loop diuretics should be avoided in hypotensive AKI patients (creatinine >= 2.5 mg/dL, MAP < 65 mmHg)."
+    ]
+  },
+  {
+    "id": "HF-06",
+    "source": "ESC Heart Failure",
+    "year": 2023,
+    "study_type": "rct",
+    "evidence_level": "A",
+    "domain": "Heart Failure",
+    "conditions": [
+      {"feature": "lvef", "op": "<=", "value": 40},
+      {"feature": "egfr", "op": ">=", "value": 20}
+    ],
+    "target": "SGLT2 inhibitor",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "Recommend SGLT2 inhibitor (dapagliflozin or empagliflozin) in HFrEF (LVEF <= 40%) whenever eGFR >= 20 mL/min/1.73m2 to reduce cardiovascular death and HF hospitalization.",
+    "paraphrases": [
+      "Dapagliflozin or empagliflozin is strongly recommended for HFrEF down to an eGFR of 20 mL/min/1.73m2.",
+      "Add an SGLT2 inhibitor in reduced ejection fraction heart failure provided eGFR is at least 20 mL/min/1.73m2."
+    ]
+  },
+  {
+    "id": "HF-07",
+    "source": "NICE NG106",
+    "year": 2022,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Heart Failure",
+    "conditions": [
+      {"feature": "egfr", "op": "<", "value": 30}
+    ],
+    "target": "ACE inhibitor",
+    "recommendation": "avoid",
+    "split": "train",
+    "text": "In patients with severe renal impairment (eGFR below 30 mL/min/1.73m2), ACE inhibitors should be avoided or suspended due to acute GFR decline and hyperkalaemia risk.",
+    "paraphrases": [
+      "Withhold ACE inhibitor therapy when estimated GFR falls below 30 mL/min/1.73m2 because of hyperkalaemia and worsening azotemia.",
+      "Severe renal dysfunction (eGFR < 30 mL/min/1.73m2) is a contraindication to routine ACE inhibitor initiation."
+    ]
+  },
+  {
+    "id": "HF-08",
+    "source": "ESC Heart Failure",
+    "year": 2021,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Heart Failure",
+    "conditions": [
+      {"feature": "lvef", "op": "<=", "value": 40},
+      {"feature": "potassium", "op": "<=", "value": 5.0},
+      {"feature": "egfr", "op": ">=", "value": 30}
+    ],
+    "target": "MRA (Spironolactone)",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "Offer a mineralocorticoid receptor antagonist (spironolactone) to symptomatic HFrEF patients if potassium <= 5.0 mmol/L and eGFR >= 30 mL/min/1.73m2.",
+    "paraphrases": [
+      "Spironolactone is recommended in HFrEF when baseline serum potassium is 5.0 mmol/L or less and eGFR is at least 30.",
+      "Initiate MRA therapy in reduced ejection fraction provided renal clearance (eGFR >= 30) and normokalaemia (K+ <= 5.0) are verified."
+    ]
+  },
+  {
+    "id": "K-01",
+    "source": "KDIGO Electrolytes",
+    "year": 2022,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Hyperkalaemia",
+    "conditions": [
+      {"feature": "potassium", "op": ">", "value": 5.5}
+    ],
+    "target": "MRA (Spironolactone)",
+    "recommendation": "avoid",
+    "split": "train",
+    "text": "Avoid spironolactone and all potassium-sparing diuretics when serum potassium exceeds 5.5 mmol/L due to life-threatening hyperkalaemic arrhythmia risk.",
+    "paraphrases": [
+      "Hold mineralocorticoid receptor antagonists immediately if serum potassium is > 5.5 mmol/L.",
+      "Hyperkalaemia above 5.5 mmol/L contraindicates spironolactone or eplerenone administration."
+    ]
+  },
+  {
+    "id": "K-02",
+    "source": "KDIGO Electrolytes",
+    "year": 2022,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Hyperkalaemia",
+    "conditions": [
+      {"feature": "potassium", "op": ">=", "value": 5.5}
+    ],
+    "target": "ACE inhibitor",
+    "recommendation": "avoid",
+    "split": "train",
+    "text": "Avoid ACE inhibitors when serum potassium is >= 5.5 mmol/L until hyperkalaemia is corrected and potassium stabilizes below 5.0 mmol/L.",
+    "paraphrases": [
+      "Do not initiate or continue ACE inhibitor therapy in patients with serum potassium >= 5.5 mmol/L.",
+      "Significant hyperkalaemia (K+ >= 5.5 mmol/L) requires suspending ACEi/ARB drugs."
+    ]
+  },
+  {
+    "id": "K-03",
+    "source": "ERC Hyperkalaemia",
+    "year": 2021,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Hyperkalaemia",
+    "conditions": [
+      {"feature": "potassium", "op": ">=", "value": 6.0}
+    ],
+    "target": "IV Calcium Gluconate + Insulin-Dextrose",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "For severe hyperkalaemia (potassium >= 6.0 mmol/L), immediately administer IV calcium gluconate for cardiac membrane stabilization plus IV insulin-dextrose.",
+    "paraphrases": [
+      "Emergency stabilization with IV calcium and insulin-glucose shift is indicated once potassium reaches >= 6.0 mmol/L.",
+      "Potassium >= 6.0 mmol/L mandates urgent membrane protection with calcium gluconate and intracellular potassium shifting."
+    ]
+  },
+  {
+    "id": "AKI-01",
+    "source": "KDIGO AKI",
+    "year": 2022,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "AKI",
+    "conditions": [
+      {"feature": "creatinine", "op": ">=", "value": 2.0}
+    ],
+    "target": "NSAIDs",
+    "recommendation": "avoid",
+    "split": "train",
+    "text": "Strictly avoid NSAIDs (ketorolac, ibuprofen) in patients with acute kidney injury or serum creatinine >= 2.0 mg/dL to prevent afferent arteriolar vasoconstriction.",
+    "paraphrases": [
+      "Non-steroidal anti-inflammatory agents are nephrotoxic and must be avoided when creatinine is >= 2.0 mg/dL.",
+      "Discontinue all NSAIDs in patients exhibiting elevated creatinine (>= 2.0 mg/dL) or AKI."
+    ]
+  },
+  {
+    "id": "AKI-02",
+    "source": "KDIGO AKI",
+    "year": 2023,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "AKI",
+    "conditions": [
+      {"feature": "egfr", "op": "<", "value": 30}
+    ],
+    "target": "Metformin",
+    "recommendation": "avoid",
+    "split": "train",
+    "text": "Metformin is contraindicated when eGFR is below 30 mL/min/1.73m2 due to drug accumulation and fatal lactic acidosis risk.",
+    "paraphrases": [
+      "Discontinue metformin immediately in any patient with estimated GFR < 30 mL/min/1.73m2.",
+      "Severe renal impairment (eGFR < 30) prohibits metformin administration because of lactic acidosis."
+    ]
+  },
+  {
+    "id": "AKI-03",
+    "source": "KDIGO AKI",
+    "year": 2023,
+    "study_type": "cohort",
+    "evidence_level": "B",
+    "domain": "AKI",
+    "conditions": [
+      {"feature": "lactate", "op": ">=", "value": 4.0}
+    ],
+    "target": "Metformin",
+    "recommendation": "avoid",
+    "split": "train",
+    "text": "Withhold metformin in acute tissue hypoperfusion or lactic acidosis with serum lactate >= 4.0 mmol/L regardless of baseline renal function.",
+    "paraphrases": [
+      "Hyperlactataemia >= 4.0 mmol/L warrants immediate cessation of metformin.",
+      "Stop metformin whenever acute ICU shock or lactate >= 4.0 mmol/L is present."
+    ]
+  },
+  {
+    "id": "AKI-04",
+    "source": "KDIGO AKI",
+    "year": 2022,
+    "study_type": "guideline",
+    "evidence_level": "B",
+    "domain": "AKI",
+    "conditions": [
+      {"feature": "urine_output", "op": "<", "value": 30},
+      {"feature": "creatinine", "op": ">=", "value": 1.8}
+    ],
+    "target": "Nephrotoxic Aminoglycosides",
+    "recommendation": "avoid",
+    "split": "train",
+    "text": "Avoid aminoglycosides and monitor vancomycin trough levels closely in oliguric AKI (urine output < 30 mL/h and creatinine >= 1.8 mg/dL).",
+    "paraphrases": [
+      "Oliguria (< 30 mL/h) accompanied by creatinine >= 1.8 mg/dL requires avoiding aminoglycosides and adjusting renally cleared antibiotics.",
+      "Prevent further tubular injury in oliguric AKI by avoiding nephrotoxic aminoglycoside antibiotics."
+    ]
+  },
+  {
+    "id": "SEP-01",
+    "source": "Surviving Sepsis Campaign",
+    "year": 2021,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Sepsis",
+    "conditions": [
+      {"feature": "lactate", "op": ">=", "value": 2.0},
+      {"feature": "map", "op": "<", "value": 65}
+    ],
+    "target": "Norepinephrine",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "Initiate norepinephrine as first-line vasopressor in septic shock (MAP < 65 mmHg, lactate >= 2.0 mmol/L) targeting MAP >= 65 mmHg.",
+    "paraphrases": [
+      "Norepinephrine is the recommended initial vasopressor for hypotensive sepsis (MAP < 65 mmHg) with hyperlactataemia.",
+      "Maintain mean arterial pressure at or above 65 mmHg using norepinephrine in shock with lactate >= 2.0 mmol/L."
+    ]
+  },
+  {
+    "id": "SEP-02",
+    "source": "Surviving Sepsis Campaign",
+    "year": 2021,
+    "study_type": "guideline",
+    "evidence_level": "B",
+    "domain": "Sepsis",
+    "conditions": [
+      {"feature": "lactate", "op": ">=", "value": 4.0},
+      {"feature": "bnp", "op": "<", "value": 300}
+    ],
+    "target": "IV Crystalloid Bolus",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "For sepsis-induced hypoperfusion (lactate >= 4.0 mmol/L) without cardiac overload (BNP < 300 pg/mL), administer balanced crystalloid resuscitation (30 mL/kg within 3 hours).",
+    "paraphrases": [
+      "Initial fluid resuscitation with balanced crystalloids is indicated when lactate >= 4.0 mmol/L without elevated BNP.",
+      "Administer 30 mL/kg IV crystalloid in non-cardiogenic hypoperfusion with lactate >= 4.0 mmol/L."
+    ]
+  },
+  {
+    "id": "SEP-03",
+    "source": "ESC / Critical Care Consensus",
+    "year": 2023,
+    "study_type": "guideline",
+    "evidence_level": "B",
+    "domain": "Heart Failure",
+    "conditions": [
+      {"feature": "bnp", "op": ">=", "value": 600},
+      {"feature": "spo2", "op": "<", "value": 92}
+    ],
+    "target": "IV Crystalloid Bolus",
+    "recommendation": "avoid",
+    "split": "train",
+    "text": "Avoid large-volume IV crystalloid boluses in decompensated heart failure (BNP >= 600 pg/mL) with hypoxemia (SpO2 < 92%) to prevent flash pulmonary edema.",
+    "paraphrases": [
+      "Rapid 30 mL/kg fluid boluses are harmful in hypoxemic decompensated heart failure (BNP >= 600, SpO2 < 92%).",
+      "Restrict aggressive intravenous fluid resuscitation when BNP >= 600 pg/mL and oxygen saturation is below 92%."
+    ]
+  },
+  {
+    "id": "SEP-04",
+    "source": "Surviving Sepsis Campaign",
+    "year": 2021,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Sepsis",
+    "conditions": [
+      {"feature": "wbc", "op": ">=", "value": 12.0},
+      {"feature": "temp", "op": ">=", "value": 38.3}
+    ],
+    "target": "Broad-Spectrum Empiric Antibiotics",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "Administer empiric broad-spectrum intravenous antimicrobials within 1 hour in suspected ICU sepsis with leukocytosis (WBC >= 12) and fever (temp >= 38.3 C).",
+    "paraphrases": [
+      "Early broad-spectrum antibiotic therapy within 1 hour is recommended for febrile leukocytosis suggestive of sepsis.",
+      "Suspected sepsis marked by temperature >= 38.3 C and WBC >= 12 requires immediate empiric IV antibiotics."
+    ]
+  },
+  {
+    "id": "HTN-01",
+    "source": "NICE NG136",
+    "year": 2023,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Hypertension",
+    "conditions": [
+      {"feature": "sbp", "op": ">=", "value": 140},
+      {"feature": "age", "op": "<", "value": 55}
+    ],
+    "target": "ACE inhibitor",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "For hypertensive adults aged under 55 years (clinic SBP >= 140 mmHg), offer an ACE inhibitor or ARB as Step 1 antihypertensive therapy.",
+    "paraphrases": [
+      "Adults under 55 with SBP >= 140 mmHg should receive an ACE inhibitor or ARB as first-line blood pressure therapy.",
+      "NICE Step 1 therapy for hypertension in patients younger than 55 is an ACEi or ARB."
+    ]
+  },
+  {
+    "id": "HTN-02",
+    "source": "NICE NG136",
+    "year": 2023,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Hypertension",
+    "conditions": [
+      {"feature": "sbp", "op": ">=", "value": 140},
+      {"feature": "age", "op": ">=", "value": 55}
+    ],
+    "target": "Calcium Channel Blocker",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "For adults aged 55 years or older with hypertension (SBP >= 140 mmHg) without diabetes, offer a dihydropyridine calcium channel blocker (e.g., amlodipine) as Step 1 therapy.",
+    "paraphrases": [
+      "Amlodipine or another calcium channel blocker is first-line Step 1 treatment for adults >= 55 years with SBP >= 140 mmHg.",
+      "Start a CCB in older adults (>= 55 years) presenting with persistent systolic hypertension >= 140 mmHg."
+    ]
+  },
+  {
+    "id": "HTN-03",
+    "source": "ESC Hypertension",
+    "year": 2023,
+    "study_type": "guideline",
+    "evidence_level": "B",
+    "domain": "Hypertension",
+    "conditions": [
+      {"feature": "sbp", "op": ">=", "value": 180},
+      {"feature": "dbp", "op": ">=", "value": 120}
+    ],
+    "target": "IV Nicardipine / Labetalol Titration",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "Hypertensive emergency (BP >= 180/120 mmHg with end-organ risk) requires controlled IV antihypertensive titration (nicardipine or labetalol) reducing MAP by no more than 25% in hour 1.",
+    "paraphrases": [
+      "Severe hypertension >= 180/120 mmHg warrants titratable IV nicardipine or labetalol to prevent abrupt cerebral hypoperfusion.",
+      "Manage BP >= 180/120 mmHg with gradual IV blood pressure reduction rather than rapid oral nifedipine."
+    ]
+  },
+  {
+    "id": "DB-01",
+    "source": "ADA ICU Glycaemia",
+    "year": 2024,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Diabetes",
+    "conditions": [
+      {"feature": "glucose", "op": ">=", "value": 180}
+    ],
+    "target": "IV Insulin Infusion",
+    "recommendation": "recommend",
+    "split": "train",
+    "text": "In critically ill ICU patients with persistent hyperglycaemia (glucose >= 180 mg/dL), initiate titrated insulin therapy targeting 140-180 mg/dL.",
+    "paraphrases": [
+      "Persistent ICU blood glucose >= 180 mg/dL triggers continuous insulin protocol aiming for 140 to 180 mg/dL.",
+      "Initiate insulin infusion when ICU glucose exceeds 180 mg/dL while guarding against hypoglycaemia."
+    ]
+  },
+  {
+    "id": "DB-02",
+    "source": "ADA ICU Glycaemia",
+    "year": 2024,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Diabetes",
+    "conditions": [
+      {"feature": "glucose", "op": "<", "value": 70}
+    ],
+    "target": "IV Insulin Infusion",
+    "recommendation": "avoid",
+    "split": "train",
+    "text": "Immediately discontinue insulin infusion and administer IV dextrose if blood glucose drops below 70 mg/dL due to severe neuroglycopaenia risk.",
+    "paraphrases": [
+      "Hold all insulin and treat hypoglycaemia promptly whenever glucose falls below 70 mg/dL.",
+      "Glucose < 70 mg/dL is an absolute stop rule for insulin infusions."
+    ]
+  },
+  {
+    "id": "HO-01",
+    "source": "ESC Heart Failure",
+    "year": 2023,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Heart Failure",
+    "conditions": [
+      {"feature": "lvef", "op": "<=", "value": 40},
+      {"feature": "egfr", "op": ">=", "value": 30},
+      {"feature": "potassium", "op": "<=", "value": 5.0}
+    ],
+    "target": "ARNI (Sacubitril/Valsartan)",
+    "recommendation": "recommend",
+    "split": "heldout_test",
+    "text": "In stable HFrEF (LVEF <= 40%) with preserved potassium (<= 5.0 mmol/L) and eGFR >= 30, transition to sacubitril/valsartan (ARNI) for superior mortality benefit.",
+    "paraphrases": [
+      "Sacubitril/valsartan is preferred in HFrEF when eGFR is at least 30 and potassium does not exceed 5.0 mmol/L.",
+      "Switch to ARNI in LVEF <= 40% once renal function and serum potassium are within safe thresholds."
+    ]
+  },
+  {
+    "id": "HO-02",
+    "source": "KDIGO Electrolytes",
+    "year": 2023,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Hyperkalaemia",
+    "conditions": [
+      {"feature": "potassium", "op": ">", "value": 5.5}
+    ],
+    "target": "ARNI (Sacubitril/Valsartan)",
+    "recommendation": "avoid",
+    "split": "heldout_test",
+    "text": "Avoid initiating or continuing sacubitril/valsartan (ARNI) when serum potassium exceeds 5.5 mmol/L due to synergistic renin-angiotensin blockade hyperkalaemia.",
+    "paraphrases": [
+      "ARNI therapy must be withheld in patients with hyperkalaemia > 5.5 mmol/L.",
+      "Do not administer sacubitril/valsartan if potassium is above 5.5 mmol/L."
+    ]
+  },
+  {
+    "id": "HO-03",
+    "source": "BTS Respiratory Failure",
+    "year": 2022,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Respiratory",
+    "conditions": [
+      {"feature": "spo2", "op": "<", "value": 90},
+      {"feature": "paco2", "op": "<=", "value": 45}
+    ],
+    "target": "Supplemental Oxygen (Target 94-98%)",
+    "recommendation": "recommend",
+    "split": "heldout_test",
+    "text": "In hypoxemic patients (SpO2 < 90%) without hypercapnia (PaCO2 <= 45 mmHg), titrate supplemental oxygen to target SpO2 94-98%.",
+    "paraphrases": [
+      "Normocapnic hypoxemia (SpO2 < 90%, PaCO2 <= 45 mmHg) should be treated with oxygen targeting 94% to 98% saturation.",
+      "Provide high-flow or nasal oxygen to achieve SpO2 94-98% when PaCO2 is not elevated."
+    ]
+  },
+  {
+    "id": "HO-04",
+    "source": "BTS Hypercapnic COPD",
+    "year": 2022,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Respiratory",
+    "conditions": [
+      {"feature": "paco2", "op": ">", "value": 45},
+      {"feature": "ph", "op": "<", "value": 7.35}
+    ],
+    "target": "Supplemental Oxygen (Target 94-98%)",
+    "recommendation": "avoid",
+    "split": "heldout_test",
+    "text": "Avoid high-target oxygen (94-98%) in hypercapnic acidemia (PaCO2 > 45 mmHg and pH < 7.35); target SpO2 88-92% and consider NIV to prevent worsening hypercapnia.",
+    "paraphrases": [
+      "In acute hypercapnic respiratory acidosis (PaCO2 > 45, pH < 7.35), avoid targeting SpO2 94-98% and restrict target to 88-92%.",
+      "Hypercapnic acidemia requires controlled low-target oxygen (88-92%) rather than high-flow 94-98% oxygen."
+    ]
+  },
+  {
+    "id": "HO-05",
+    "source": "KDIGO AKI",
+    "year": 2024,
+    "study_type": "meta_analysis",
+    "evidence_level": "A",
+    "domain": "AKI",
+    "conditions": [
+      {"feature": "creatinine", "op": ">=", "value": 2.0},
+      {"feature": "potassium", "op": "<", "value": 4.0}
+    ],
+    "target": "Potassium Replacement",
+    "recommendation": "recommend",
+    "split": "heldout_test",
+    "text": "Cautious low-dose potassium supplementation is permitted if serum potassium < 4.0 mmol/L despite renal dysfunction, with frequent electrolyte monitoring.",
+    "paraphrases": [
+      "Hypokalaemia (< 4.0 mmol/L) in renal impairment may be corrected cautiously with reduced-dose potassium and serial labs.",
+      "Administer cautious potassium repletion for K+ < 4.0 mmol/L while closely monitoring renal clearance."
+    ]
+  },
+  {
+    "id": "HO-06",
+    "source": "ESC Acute Coronary",
+    "year": 2023,
+    "study_type": "guideline",
+    "evidence_level": "A",
+    "domain": "Cardiac",
+    "conditions": [
+      {"feature": "troponin", "op": ">=", "value": 0.5},
+      {"feature": "platelets", "op": ">=", "value": 50}
+    ],
+    "target": "Antiplatelet Therapy",
+    "recommendation": "recommend",
+    "split": "heldout_test",
+    "text": "In suspected myocardial injury (troponin >= 0.5 ng/mL) with adequate platelets (>= 50 x 10^9/L), initiate antiplatelet therapy (aspirin) unless active bleeding exists.",
+    "paraphrases": [
+      "Elevated cardiac troponin (>= 0.5 ng/mL) without thrombocytopenia (platelets >= 50) supports aspirin antiplatelet therapy.",
+      "Start antiplatelet therapy for troponin-positive myocardial injury when platelet count is at least 50 x 10^9/L."
+    ]
+  }
+]
